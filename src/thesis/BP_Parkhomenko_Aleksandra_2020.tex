@@ -1,0 +1,1626 @@
+% arara: pdflatex
+% arara: pdflatex
+% arara: pdflatex
+
+% options:
+% thesis=B bachelor's thesis
+% thesis=M master's thesis
+% czech thesis in Czech language
+% slovak thesis in Slovak language
+% english thesis in English language
+% hidelinks remove colour boxes around hyperlinks
+
+
+\documentclass[thesis=B,czech]{FITthesis}[2019/12/23]
+
+\usepackage[utf8]{inputenc}
+\usepackage{listings}
+\usepackage{pgfplots}
+\renewcommand{\lstlistingname}{Výpis}
+\newlistof{lstlistoflistings}{lol}{\lstlistlistingname}
+\renewcommand{\lstlistlistingname}{Seznam výpisů}
+\usepackage{dirtree} 
+\usepackage{csquotes}
+\usepackage{xcolor}
+
+\definecolor{eclipseKeywords}{RGB}{127,0,85}
+\colorlet{numb}{magenta!60!black}
+
+\lstdefinelanguage{json}{
+    basicstyle=\normalfont\ttfamily,
+    stringstyle=\color{eclipseKeywords}, 
+    numberstyle=\scriptsize,
+    stepnumber=1,
+    numbersep=8pt,
+    showstringspaces=false,
+    breaklines=true,
+    backgroundcolor=\color{white}, 
+    string=[s]{"}{"},
+    comment=[l]{:\ "},
+    morecomment=[l]{:"},
+    literate=
+        *{0}{{{\color{numb}0}}}{1}
+         {1}{{{\color{numb}1}}}{1}
+         {2}{{{\color{numb}2}}}{1}
+         {3}{{{\color{numb}3}}}{1}
+         {4}{{{\color{numb}4}}}{1}
+         {5}{{{\color{numb}5}}}{1}
+         {6}{{{\color{numb}6}}}{1}
+         {7}{{{\color{numb}7}}}{1}
+         {8}{{{\color{numb}8}}}{1}
+         {9}{{{\color{numb}9}}}{1}
+}
+
+\newcommand{\tg}{\mathop{\mathrm{tg}}} 
+\newcommand{\cotg}{\mathop{\mathrm{cotg}}}
+
+\department{Katedra aplikované matematiky}
+\title{Portál výsledků analýzy dat a dalších informací o STK}
+\authorGN{Aleksandra} 
+\authorFN{Parkhomenko} 
+\authorWithDegrees{Aleksandra Parkhomenko}
+\author{Aleksandra Parkhomenko}
+\supervisor{Ing. Lucie Svitáková}
+\acknowledgements{Chtěla bych poděkovat Ing. Lucii Svitákové a Ing. Marku Sušickému za pomoc, cenné rady, trpělivost a čas, které mi v průběhu zpracování bakalářské práce věnovali.}
+\abstractCS{Práce se zabývá analýzou otevřeného datasetu, který obsahuje záznamy jednotlivých prohlídek na stanicích technické kontroly v roce 2018, návrhem metod pro odhalení podezřelého chování na stanicích s využitím získaných znalostí a vývojem webového portálu pro reprezentaci výsledků a poskytování dalších užitečných informací pro uživatele.
+V rámci práce byly navrženy tři metody pro detekci podezřelého chování na stanicích: hledání kontrol po zavírací době, kontrola hustoty prohlídek na základě počtu kontrolních linek a odhalení podezřele častých souběhu značek automobilů. Taktéž byl navržen webový portál, který zobrazuje výsledky aplikování těchto metod.}
+\abstractEN{The purpose of this bachelor thesis is an analysis of an open dataset which contains records of inspections at the vehicle inspection stations in 2018, designing methods for detecting suspicious behavior at the stations based on the acquired knowledge and development of a web portal for the representation of the results and providing other useful information for users.
+Three methods for the detection of suspicious behavior at stations were proposed: searching for inspections after the closing time, checking the density of inspections based on the number of inspection lines and detecting suspiciously frequent concurrences of car brands. A web portal has also been designed to display the results of applying these methods.}
+\placeForDeclarationOfAuthenticity{V~Praze}
+\declarationOfAuthenticityOption{4}
+\keywordsCS{STK, otevřená data, webový portál, detekce anomálií}
+\keywordsEN{opendata, webportal, vehicle inspection, anomaly detection}
+
+\begin{document}
+
+\begin{introduction}
+
+	V současné době je lidem dostupné nesrovnatelně větší množství informací než kdykoliv v minulosti. Data se sbírají, uchovávají a zpracovávají ve všech sférách života člověka a mají významný vliv na dnešní společnost. Existuje mnoho různých způsobů rozdělení dat na typy: podle zdroje, formátu, účelu využití i podle dalších kritérií. Tato práce se zaměřuje na zvláštní \linebreak typ – otevřená data. To jsou data, která jsou vzdáleně dostupná a účel jejich využití není omezen. 
+	
+	Jedním z poskytovatelů otevřených dat jsou orgány státní správy. Ty mají k dispozici enormní objem informací, které jsou již nějakou dobu aktivně zveřejňovány. Některé z těchto informací však nejsou dobře strukturované, analyzované a vizualizované a nejsou tedy plnou měrou využity. 
+        
+    Příkladem takového datasetu je STK 2018, což je úplný seznam jednotlivých kontrol na STK v České republice v roce 2018 obsahující skoro čtyři miliony záznamů. Po vhodné úpravě a zpracování těchto dat z nich bude možné vyvodit užitečné závěry. K čemu by mohl být tento dataset použit? Například k detekci podvodů na některých stanicích. Jedním z aktuálních problémů v dopravním sektoru je, že kontrolou procházejí automobily, které by projít neměly. O přesném počtu automobilů nezpůsobilých k provozu lze jen spekulovat. Například v roce 2019 bylo v Čechách pouze 5 \% automobilů shledáno „nezpůsobilých“, kdežto v Německu to ve stejném roce bylo 20 \%. 
+	
+	Na základě výše uvedených důvodů jsem se rozhodla zpracovat tento dataset a vytvořit webový portál reprezentující výsledky analýzy. Celá práce je rozdělena do čtyř hlavních kapitol:
+
+    První kapitola obsahuje teoretickou část práce, obecně pojednává o~ote\-vře\-ných datech a následně konkrétně o datasetu STK 2018. V této kapitole jsou dále prozkoumány různé metody analýzy velkých datových souborů a~pos\-tu\-py pro práci s nimi. 
+
+    Druhá kapitola obsahuje první polovinu praktické části práce. Zahrnuje tedy postup pro zpracovávání datasetu, sestavení statistického přehledu a~rov\-něž se věnuje aplikaci metod zmíněných v první kapitole na skutečná data. 
+        
+    Třetí kapitola obsahuje návrh webového portálu a poslední kapitola za\-hrnuje druhou polovinu praktické části práce a zabývá se popisem im\-ple\-men\-tace RESTového API a webového portálu. 
+		
+\end{introduction}
+
+\chapter{Cíl práce}
+
+	Prvním cílem této práce je zpracovat otevřený dataset STK 2018, což by usnadnilo a urychlilo další práci s informacemi a umožnilo získat užitečné znalosti. Zpracovávání se skládá ze:
+	
+	\begin{itemize}
+		\item vhodné úpravy dat, tzn. převodu původního datového souboru do stavu, ve kterém se s ním bude jednoduše pracovat; 
+		\item vyčištění dat, a tedy odstranění chybných a poškozených záznamů;
+		\item provedení analýzy;
+		\item ukládání;
+		\item vytvoření RESTového API pro přístup.
+	\end{itemize}
+	
+	Pro lepší výsledky analýzy bude vhodné k seznamu prohlídek připojit další data. Například seznam STK, který obsahuje základní informace o stanicích a další údaje, které budou dohledány na jejich webových stránkách, například pracovní doby, ceny, případně kapacity.
+
+	Druhým cílem je pomocí zpracovaného datasetu a informací o stanicích vytěžených scrapingem navrhnout metody pro detekci podezřelého cho\-vá\-ní na STK a případně využitím těchto metod zaznamenat takové chování u~jednotlivých stanic. Toto je v současné době velmi aktuální, jelikož statistiky prohlídek ukazují neskutečnou úspěšnost a náhodné kontroly automobilů~na~silnici odhalují zřejmé podvody.
+
+	Pro reprezentaci výsledků analýzy a zobrazení získaných informací o stanicích bude vytvořen webový portál, který umožní uživateli v těchto datech vyhledávat a bude obsahovat různé druhy vizualizací statistik, provozní doby, porovnání cen, odhad zátěží s souvislosti s časem apod. Portál by měl také upozorňovat na příznaky podezřelého chování na stanicích technické kontroly.
+
+\chapter{Rešerše}
+
+Tato kapitola se zaměřuje na objasnění pojmů a popis dat, které s touto prací souvisí. Jsou v ní obecně popsána otevřená data a následně jsou konkrétně probrány sloupce datasetu STK 2018 a dalších tabulek vhodných ke zpracování v rámci této práce. Dále jsou prozkoumány obvyklé postupy pro analýzu velkých datových souborů a metody vytěžování znalostí z nich. Následně jsou uvedeny a zobrazeny některé existující portály, které jsou spojeny se sta\-ni\-cemi technické kontroly. 
+
+\section{Otevřená data v České republice}
+
+    V této části první kapitoly je vysvětlen pojem otevřená data a probrán ak\-tuál\-ní vztah veřejné správy v České republice ke zveřejňování informací na webu. 
+
+    \subsection{Co jsou otevřená data?}
+    
+    	Otevřená data jsou dle § 3 odst. 11 zákona č. 106/1999 Sb., o svobodném přístupu k informacím, informace zveřejňované způsobem umožňujícím dál\-ko\-vý přístup v otevřeném a strojově čitelném formátu, jejichž způsob ani účel následného využití není omezen a které jsou evidovány v národním katalogu otevřených dat \cite{zakon106/1999}. 
+	
+    \subsection{Národní katalog otevřených dat}
+    
+    	Národní katalog otevřených dat veřejné správy ČR \cite{nkod} (dále jen NKOD) je webový portál, který obsahuje přes 130 000 veřejných datových sad od~39~růz\-ných poskytovatelů. Mezi nimi jsou jednotlivá ministerstva a města, Český statistický úřad, Český úřad zeměměřický a katastrální a další. 
+    	
+    	V současné době se projekt Otevřená data v České republice rozvíjí rychleji, než kdykoliv v minulosti. Pořád se zvyšuje transparentnost státních or\-gánů a následně počet otevřených pro analýzu a využití datových sad, \linebreak evidovaných~v~NKOD.  
+    	
+    	Datové sady se zveřejňují jak na žádost podle zákona č. 106/1999 Sb., o~svobodném přístupu k informacím \cite{zakon106/1999}, tak i z vlastní iniciativy institucí.
+    	
+    	V NKOD je ke stanicím technické kontroly a státním technickým pro\-hlíd\-kám dostupný pouze jeden dataset, který je středem pozornosti této práce. 
+
+\section{Stanice technické kontroly}
+
+    V této části je definován pojem stanice technické kontroly, objasněny typy prohlídek a vozidel, sepsána s tím spojená legislativa a jsou také uvedeny některé statistiky důležité pro problém podvodů na stanicích. 
+    
+    Stanice technické kontroly (STK) jsou speciální zařízení, která mají opráv\-ně\-ní k provedení technických prohlídek různých druhů vozidel. Proto, aby toto opráv\-ně\-ní dostaly, musejí splnit všechny požadavky, které jsou uvedené \linebreak v~§~16~vyhlášky č. 211/2018 Sb., o technických prohlídkách vozidel. 
+
+    \subsection{Druhy prohlídek}
+    \label{subsec:druhyprohlidek}
+    
+    	Existuje několik základních typů státních technických prohlídek vozidel:
+    	
+    	    \begin{itemize}
+                \item pravidelná technická prohlídka;
+                \item technická prohlídka před registrací vozidla;
+                \item opakovaná technická prohlídka;
+                \item technická prohlídka před schválením technické způsobilosti vozidla;
+                \item technická prohlídka ADR;
+                \item evidenční kontrola;
+                \item technická prohlídka na žádost zákazníka \cite{techprohlidky}.
+            \end{itemize}
+    	
+      \textbf{Pravidelnou technickou prohlídkou} se rozumí kontrola prováděná \linebreak v~zákonem stanovené lhůtě, která činí 6, 4 nebo 1 rok ode dne zápisu vozidla do registru silničních vozidel a následně pravidelně 1, 2 nebo 4 roky, a to v~závislosti na~kategorii a hmotnosti vozidla \cite{zakon56/2001}. Provádí se v plném rozsahu, tj.~obsahuje všechny kontrolní úkony.
+      
+      Kontrolními úkony jsou:
+      
+      \begin{itemize}
+         \item identifikace vozidla, tzn. kontrola registrační značky, identifikačního čísla a~povinného štítku výrobce;
+         \item brzdové zařízení: kontrola stavu celého brzdového systému;
+         \item řízení: kontrola mechanického stavu řízení;
+         \item výhledy: kontrola pole výhledu, stavu zasklení a stěračů skla;
+         \item kontrola svítilen, světlometů, odrazek a elektrického zařízení;
+         \item kontrola náprav, kol, pneumatik a zavěšení náprav;
+         \item kontrola podvozku a části připevněné k podvozku;
+         \item kontrola jiného vybavení včetně stavu rychloměru, bezpečnostních pásů, lékárničky a dalších;
+         \item obtěžování okolí: kontrola emisi, hlučnosti;
+         \item a další prohlídky vozidel k dopravě osob kategorie M2 a M3: únikové východy, systém odmrazováni a větrání, sedadel, schodů apod.
+      \end{itemize}
+  
+      \textbf{Opakovanou technickou prohlídkou} se rozumí kontrola prováděná při zjištění vážné nebo nebezpečné závady a uskutečňuje se do 30 dnů od~pro\-hlíd\-ky, na které byla závada zjištěna. Po uplynutí lhůty 30 dnů se provádí v plném rozsahu, jinak jsou kontrolovány systémy a konstrukční části, na kterých byla závada zjištěna. 
+       
+      \textbf{Technickou prohlídkou před schválením technické způsobilosti vozidla} se rozumí kontrola prováděná tehdy, pokud technická způsobilost vozidla zatím nebyla schválena a vozidlo nemělo registraci v České republice. Provádí se v plném rozsahu. 
+      
+      \textbf{Technickou prohlídkou ADR} (z francouzského Accord européen relatif au transport international des marchandises Dangereuses par Route) se rozumí kontrola vozidla určeného k přepravě nebezpečných věcí, která je doplněna kontrolou shody některých parametrů s platnými požadavky dohody ADR. 
+       
+      \textbf{Evidenční kontrolou} se rozumí kontrola registrační značky, identifi\-kač\-ního čísla a povinného štítku výrobce. Je součástí každé technické prohlídky libovolného vozidla.
+      
+      \textbf{Technická prohlídka na žádost zákazníka} je technickou prohlídkou, která je prováděná v rozsahu odpovídajícímu požadavkům zákazníka. Po kontrole se vozidlu nepřiděluje kontrolní nálepka a neprovádí se zápis o výsledcích technické prohlídky do technického průkazu vozidla. 
+   
+      Součástí analyzovaného datasetu je také \textbf{technická silniční kontrola}, která se liší tím, že se kontrola provádí pomocí mobilní kontrolní jednotky a~na základě nařízení policisty.
+
+    \subsection{Důležité informace o prohlídkách}
+    \label{subsec:infoprohl}
+        
+       Dalšími důležitými podklady pro smysluplnou analýzu seznamů technických prohlídek je popis typů závad, kapacity kontrolních linek a definice emise. \pagebreak
+       
+       \textbf{Závady} zjištěné při technických kontrolách se dělí na: 
+       
+       \begin{itemize}
+          \item lehké (\textbf{A}): jsou závady, které zásadně neovlivňují způsobilost vozidla. Například poškození některého písmenného nebo číselného znaku registrační značky, nesnadné odjištění parkovací brzdy, vnější poškození brzdového ventilu apod;
+          \item vážné (\textbf{B}): jsou závady, které nepřímo ovlivňují bezpečnost provozu vozidla a nepříznivě působí na životní prostředí. Například vytékání brzdové kapaliny z nízkotlaké části kapalinových brzd, slyšitelný únik vzduchu ze vzduchojemu, vážné poškození nájezdové brzdy apod. Také je nezbytné uvést, že při zjištění závady typu B se vozidlo musí dostavit na~opakovanou prohlídku ve lhůtě 30 dnů;
+          \item nebezpečné (\textbf{C}): jsou závady, které přímo ohrožují bezpečnost provozu a~vozidlo je z toho důvodu pro další provoz nezpůsobilé. To je například absence brzdné síly na jednom nebo více kolech, nepohyblivost ovlá\-da\-cího prvku provozní brzdy, nedostatečný účinek nouzového brždění apod \cite{techprohlidky}.
+        \end{itemize}
+        
+        \textbf{Kapacita kontrolních linek} stanic (počet prohlídek za rok) se odhaduje pomocí dosazení hodnot koeficientů aktuálních pro každý rok do speciálních vzorců \cite{techprohlidky}. Je individuální pro každou stanici a záleží na počtu pracovníků, počtu kontrolních stání na lince a provozní době. Koeficienty jsou zveřejněny Ministerstvem dopravy ČR. 
+        
+        Ministerstvo dopravy taktéž publikuje průměrný počet minut trvání pravidelné prohlídky vozidla (bez měření emisí) a koeficienty pracnosti pro ostatní druhy prohlídek vůči pravidelné. 
+        
+        Například pro vozidla kategorie M1 v roce 2018 platilo:
+            \begin{itemize}
+                \item 27,91 minut – časová pracnost pravidelné prohlídky (bez měření emisí);
+                \item 27,91 $\mathrm{\times}$ 0,336 = 9,38 minut – časová pracnost evidenční kontroly;
+                \item 27,91 $\mathrm{\times}$ 0,512 = 14,29 minut – časová pracnost opakované prohlídky;
+                \item 27,91 $\mathrm{\times}$ 1,140 = 31,82 minut – časová pracnost technických prohlídek před registrací;
+                \item 27,91 $\mathrm{\times}$ 1,158 = 32,32 minut – časová pracnost prohlídky před schválením technické způsobilosti vozidla.
+            \end{itemize}
+
+        \textbf{Měření emise} je povinným kontrolním úkonem pro získání osvědčení o~technické způsobilosti vozidla. Čím starší je motor, tím více je v něm karbonu, což způsobí snížení jeho výkonu a naopak zvýšení produkce emisí. Vysoké hodnoty emisí představují znečištění okolí, proto jsou považované za vážný problém. Emise se měří v emisních stanicích, často na stejném místě, kde se provádějí ostatní body. Časový rozsah měření je minimálně 30 minut. 
+    
+    \subsection{Statistiky minulých let}
+         
+        Na stránkách ministerstva dopravy jsou ke stažení dostupné celkové souhrnné počty prohlídek provedených na STK a hodnocení způsobilosti a průměrného počtu závad vozidel při pravidelných technických kontrolách z let 2012–2019. 
+        
+        \begin{figure}
+        \begin{tikzpicture}
+        \label{graph:zpusibile}
+        \begin{axis}[
+            xlabel={Rok},
+            width=10cm,
+            x tick label style={/pgf/number format/1000 sep=},
+            ylabel={Počet prohlídek},
+            xmin=2012, xmax=2019,
+            ymin=0, ymax=4000000,
+            xtick={2012,2013,2014,2015,2016,2017,2018,2019},
+            grid style=dashed,
+            scaled y ticks = false,
+            y label style={at={(axis description cs:-0.05,.5)}},
+            ytick={0, 1000000, 2000000, 3000000, 4000000},
+            yticklabels={, 1 mil., 2 mil., 3 mil., 4 mil.}
+        ]
+        
+        \addplot[
+            color=green,
+            mark=square,
+            ]
+            coordinates {
+            (2012,2191825)(2013,1729719)(2014,2321447)(2015,2413298)(2016,2169833)(2017,2242817)(2018,2460159)(2019,2511299)
+            };
+            \addlegendentry{Způsobilé}
+            
+        \end{axis}
+        \end{tikzpicture}
+        \caption{Počet prohlídek po rocích: způsobilé}
+        \label{fig:zpusob}
+        \end{figure}
+        
+        \begin{figure}
+        \begin{tikzpicture}
+        \label{graph:nezpusibile}
+        \begin{axis}[
+            xlabel={Rok},
+            width=10cm,
+            x tick label style={/pgf/number format/1000 sep=},
+            ylabel={Počet prohlídek},
+            xmin=2012, xmax=2019,
+            enlargelimits=0.05,
+            ymin=0, ymax=300000,
+            scaled y ticks = false,
+            y label style={at={(axis description cs:-0.065,.5)}},
+            ytick={0, 100000, 200000, 300000},
+            yticklabels={0, 100 000, 200 000, 300 000},
+            xtick={2012,2013,2014,2015,2016,2017,2018,2019},
+            grid style=dashed,
+        ]
+            
+        \addplot[
+            color=red,
+            mark=square,
+            ]
+            coordinates {
+            (2012,72545)(2013,41762)(2014,49357)(2015,46090)(2016,33020)(2017,30240)(2018,26888)(2019,17618)
+            };
+            \addlegendentry{Nezpůsobilé}
+            
+        \addplot[
+            color=orange,
+            mark=square,
+            ]
+            coordinates {
+            (2012,160772)(2013,125398)(2014,156854)(2015,179836)(2016,203136)(2017,194419)(2018,204023)(2019,214569)
+            };
+            \addlegendentry{Částečné způsobilé}
+            
+        \end{axis}
+        \end{tikzpicture}
+        \caption{Počet prohlídek po rocích: nezpůsobilé a částečné způsobilé}
+        \label{fig:nezpus}
+        \end{figure}
+        
+        Z těch statistik je vidět, že počet prohlídek s výsledkem \enquote{Nezpůsobilé} má zřemou klesající tendenci (viz obrázek \ref{fig:nezpus}).
+        
+        \begin{figure}
+        \begin{tikzpicture}
+        \label{graph:zavady}
+        \begin{axis}[
+            title={Střední počet závad po jednotlivých rocích},
+            xlabel={Rok},
+            width=10cm,
+            x tick label style={/pgf/number format/1000 sep=},
+            ylabel={Střední počet závad},
+            xmin=2012, xmax=2019,
+            enlargelimits=0.05,
+            ymin=0, ymax=0.35,
+            xtick={2012,2013,2014,2015,2016,2017,2018,2019},
+            grid style=dashed,
+        ]
+        
+        % \addplot[
+        %     color=yellow,
+        %     mark=square,
+        %     ]
+        %     coordinates {
+        %     (2012,2.54)(2013,2.43)(2014,2.52)(2015,2.59)(2016,2.45)(2017,2.47)(2018,2.74)(2019,2.83)
+        %     };
+        %     \addlegendentry{Lehké}
+            
+        \addplot[
+            color=orange,
+            mark=square,
+            ]
+            coordinates {
+            (2012,0.22)(2013,0.21)(2014,0.2)(2015,0.23)(2016,0.26)(2017,0.22)(2018,0.24)(2019,0.24)
+            };
+            \addlegendentry{Vážné}
+            
+        \addplot[
+            color=red,
+            mark=square,
+            ]
+            coordinates {
+            (2012,0.05)(2013,0.03)(2014,0.03)(2015,0.03)(2016,0.02)(2017,0.02)(2018,0.016)(2019,0.01)
+            };
+            \addlegendentry{Nebepečné}
+            
+        \end{axis}
+        \end{tikzpicture}
+        \caption{Střední počet závad po jednotlivých rocích}
+        \label{fig:zavady}
+        \end{figure}
+        
+        V roce 2016 zpřísnilo Ministerstvo dopravy podmínky kontrol na STK. Od té doby je nutné dodávat fotodokumentaci o prohlídce, nejsou již tolerovány drobné technické úpravy nezapsané do technického průkazu vozidla a zpřísnily se podmínky pro měření emisi. Stále ovšem státní technickou prohlídkou prochází víc, než 90 \% automobilů. 
+        
+        Na obrázcích \ref{fig:zpusob}, \ref{fig:nezpus} a \ref{fig:zavady} je vidět vývoj počtu automobilů způsobilých, nezpůsobilých a~částečně způsobilých k provozu a takže střední počty závad zjištěných na~pro\-hlíd\-kách mezi roky 2012 a 2019.
+
+\section{Popis dat}
+\label{sec:popisdat}
+
+    V této části jsou popsána data, která budou zpracována v analytické kapitole této práce. Především jsou definovány sloupce datasetu STK 2018 a pojmy, které s tím souvisí. Potom jsou probrány další pomocné datasety a informace.
+
+    \subsection{STK 2018}
+    \label{subsec:stk2018}
+    
+    	Dataset, který je středem pozornosti této práce, je úplný seznam jednotlivých kontrol na stanicích technické kontroly v roce 2018. Je evidován v národním katalogu otevřených dat a byl získan od Ministerstva dopravy podle zákona č. 106/1999 Sb., o svobodném přístupu k informacím.
+    
+        Tato distribuce datové sady: 
+        \begin{itemize}
+            \item není způsobem výběru nebo uspořádáním obsahu vlastním duševním výtvorem autora;
+            \item nenaplňuje znaky pro vznik práva pořizovatele databáze;
+            \item v sobě neobsahuje autorským právem chráněná díla \cite{zakon121/2000}.
+        \end{itemize}
+        
+        Z těchto důvodů není tato datová sada z hlediska autorského práva a sui generis databázových práv chráněná jako celek, stejně jako nejsou chráněny její dílčí části. Každý tak může databázi volně vytěžovat a zužitkovat, tzn.~data v ní obsažená volně užívat k~jakýmkoli účelům, včetně komerčních.
+    
+        \lstset{language=XML,caption=Ukázka řadků z STK2018, label=xml:stk, captionpos=b}
+        \begin{lstlisting}
+            <record 
+                STK="3114" 
+                DrTP="Evidencni kontrola" 
+                VIN="VF3MJAHXHGS280168" 
+                DatKont="2018-01-02T11:15:08.083" 
+                TZn="PEUGEOT" 
+                TypMot="AH01" 
+                DrVoz="OSOBNI AUTOMOBIL" 
+                ObchOznTyp="3008" 
+                Ct="M1" 
+                DatPrvReg="2017-01-09T00:00:00" 
+                Km="39227" 
+                ZavA="0" 
+                ZavB="0" 
+                ZavC="0" 
+                VyslSTK="zpusobile" 
+                VyslEmise="---"
+            />
+        \end{lstlisting}
+    
+    	Dataset je ke stážení ve formátu XML a obsahuje 3 728 369 záznamů o~jednotlivých prohlídkách na stanicích technické kontroly v~celé České republice~a~zahrnuje jak údaje o výsledcích kontroly, tak i údaje o vozidle samotném (viz výpis \ref{xml:stk}). \pagebreak
+        
+    	Seznam a popis sloupců:
+            \begin{itemize}
+            	\item \textbf{STK} – unikátní čtyřciferný identifikátor stanice, ve které se prohlídka uskutečnila;
+            	\item \textbf{DrTP} – druh technické prohlídky: evidenční, pravidelná, opakovaná a~jiné. Jsou detailně probrány v sekci \ref{subsec:druhyprohlidek};
+            	\item \textbf{DatKont} – datum a čas provedení kontroly ve formátu \linebreak \mbox{yyyy-MM-ddTHH:mm:ss.SSS}; 
+            	\item \textbf{ZavA/ZavB/ZavC} – počet objevených závad v průběhu prohlídky, a~to typu A – lehká závada, B – vážná závada a  C – nebezpečná závada;
+            	\item \textbf{VyslSTK} – finální výsledek kontroly: způsobilé, nezpůsobilé, částečně způsobilé;
+            	\item \textbf{VyslEmise} – výsledek měření emise: vyhovuje, nevyhovuje, částečně vyhovuje; 
+            	\item \textbf{TypMot} – konkréntní typ motoru, instalovaného do vozidla. Například AEF, C9DC, 4D56 a jiné. Celkem cca 60 000 různých typů; 
+            	\item \textbf{TZn} – značka (výrobce) vozidla. 
+            	\item \textbf{ObchOznTyp} – model vozidla;
+            	\item \textbf{DrVoz} – druh vozidla: osobní automobil, traktor, motocykl a jiné;
+            	\item \textbf{Ct} – kategorie vozidla. Existují:  
+            	    \begin{itemize}
+            	        \item \textbf{L} – motorová vozidla zpravidla s méně než čtyřmi koly;
+            	        \item \textbf{M} – motorová vozidla, která mají nejméně čtyři kola a používají se pro dopravu osob;
+            	        \item \textbf{N} – motorová vozidla, která mají nejméně čtyři kola a používají se pro dopravu nákladů;
+            	        \item \textbf{O} – přípojná vozidla;
+            	        \item \textbf{T} – traktory zemědělské nebo lesnické;
+            	        \item \textbf{S} – pracovní stroje;
+            	        \item \textbf{R} – ostatní vozidla, která nelze zařadit do výše uvedených kategorií~ \cite{zakon56/2001}.
+            	    \end{itemize}
+            	\item \textbf{DatPrvReg} – datum první registrace vozidla (zápisu do registru vozidel) ve formátu yyyy-MM-ddT00:00:00.000;
+            	\item \textbf{Km} – počet najetých kilometrů;
+            	\item \textbf{VIN} – vehicle identification number (identifikační číslo vozidla).
+            \end{itemize}
+	
+    \subsection{Pomocné datasety}
+    \label{subsec:pomocne}
+    
+        Další zdroje informací, které budou použity:   
+        \begin{itemize}
+            \item Seznam STK podle krajů – tabulka, která byla stažená z webových stránek Ministerstva dopravy \cite{mindopr} a obsahuje:
+            %\url{https://www.mdcr.cz/Dokumenty/Silnicni-doprava/STK/STK-Seznam-STK-dle-kraju?returl=/Dokumenty/Silnicni-doprava/STK}
+                \begin{itemize}
+                    \item číslo STK – unikátní čtyřciferný identifikátor stanice;
+                    \item rozsah oprávnění stanice:
+                        \begin{itemize}
+                            \item OA – Osobní automobil,
+                            \item NA – Nákladní automobil,
+                            \item TRA – Traktor,
+                            \item ZS – Zkušební stanice,
+                            \item ADR – Přeprava nebezpečného nákladu;
+                        \end{itemize}
+                    \item adresu včetně ulice, města a PSČ;
+                    \item provozovatele STK;
+                    \item kontaktní údaje stanice;
+                    \item ORP – obec s rozšířenou působností;
+                    \item okres;
+                    \item kraj.
+                \end{itemize}
+            \item Potřebné podklady pro výpočet kapacitní potřeby technických pro\-hlíd\-ek, kapacity kontrolních linek stanic technické kontroly a počtu sku\-teč\-ně provedených technických prohlídek k 1. 1. 2018, které jsou také dos\-tup\-né z webových stránek ministerstva dopravy \cite{mindopr2}. 
+            
+        \end{itemize}
+
+\section{Postupy pro analýzu}
+\label{sec:postupyproanalyzu}
+
+	V této části jsou probrány postupy a nástroje pro zpracování a analýzu velkých datových souboru, což zahrnuje postupy pro odhalení anomálií v datech, shlukování a výpočet korelace mezi daty. 
+	
+    \subsection{Detekce anomálií}
+   
+        Detekce anomálií řeší problém hledání vzorců v datech, která neodpovídají očekávanému chování. Existují následující postupy pro odhalení odlehlých bodů:
+        
+        \begin{figure}[ht]
+            \centering
+            \fbox{\includegraphics[width=7cm]{img/outlier.png}}
+            \caption{Ukázka odlehlých bodů (region \textit{R}) \cite{datamining}}
+            \label{fig:outlier}
+        \end{figure}
+        
+        \begin{itemize}
+            \item statistické metody – metody, které jsou postavené na myšlence, že ano\-má\-lie je pozorování, které je považované za částečně nebo zcela irelevantní, protože není generované předpokládaným stochastickým modelem \cite{outliers} (překlad vlastní);
+            \item metody založené na blízkosti datových bodů, považují datový bod za anomálii, pokud má v určitém rádiu příliš málo sousedů, tj. vzdálenost od nejbližších sousedů se výrazně liší od střední vzdáleností v datasetu; 
+            \item metody založené na shlukování, předpokládají, že normální datové body patří do velkých a hustých shluků, když anomálie patří do malých nebo dokonce jednoprvkových shluků (viz obrázek \ref{fig:outlier});
+            \item metody založené na klasifikaci, používají unární klasifikátor, na\-tré\-no\-va\-ný na normálních bodech a predikující příslušnost k normální třídě, a~po\-va\-žu\-jí za anomálie ty body, které do této třídy nepatří \cite [s. 543-581]{datamining}.
+        \end{itemize}
+        
+         Popis normální třídy pro mnohodimenzionální a zešikmený dataset, který je středem pozornosti této práce, je velmi rozsáhlý a nepoměrně těžký úkol. Stejně jako sestavení statistického modelu. Proto v rámci analýzy bude použita shlukovací metoda pro odhalení odlehlých bodů založená na hustotě, která se nazývá \textbf{DBSCAN} (Density-Based Spatial Clustering of Applications with Noise). Tento algoritmus je shlukování na základě hustoty s detekcí šumu~–~re\-gi\-onů s nízkou hustotou, které jsou v~případě detekce anomálií samotné ano\-mál\-ie \cite  [s. 471-473] {datamining}.
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/dbscan.png}}
+            \caption{DBSCAN: Ukázka spojení bodů na základě hustoty \cite{dbscan}}
+            \label{fig:dbscan}
+        \end{figure}
+       
+        Při běhu algoritmu DBSCAN se datové body s velkou hustotou postupně přidávají do shluků. Algoritmus vyžaduje dva vstupní parametry: $\mathrm{\varepsilon}$ – maximální vzdálenost mezi datovými body, aby se považovaly za sousední, \linebreak a~\textit{MinPts} - minimální počet sousedů bodu, aby se považoval za jádro. Jádro je bod, kolem kterého se jeho sousedy a sousedy sousedů tvořen shluk. Hraničním se nazývá bod, který je dosažitelný na základě hustoty z jádra posloupností bodů (viz obrázek \ref{fig:dbscan} (b)), ale sám nemá dostatečný počet sousedů, aby byl považován za jádro (viz bod \textit{p} na obrázku \ref{fig:dbscan} (a)). Ostatní body, které nejsou ani jádro, ani hraniční, jsou šum – anomálie \cite  [s. 471-473] {datamining}.
+        
+        Zkoumaný dataset obsahuje 16 sloupců. S takovým počtem dimenzí je těžké vizualizovat anomálie a provádět složité výpočty. Nejjednodušším způ\-so\-bem, jak to udělat, je zbavit se několika sloupců. V tomto případě se ale ztrácejí důležité informace. Proto je vhodné se zamyslet nad metodami redukcí dimenzionality. Redukce dimenzionality je transformace z prostoru vyšší dimenze do prostoru nižší dimenze s co nejmenší ztrátou informace. Nejvý\-znamnější metodou je Principal Component Analysis (PCA), tj. analýza hla\-vních komponent. Metoda spočívá v tom, že najde nové proměnné, které jsou li\-neár\-ními funkcemi sloupců v původním datovém souboru. Výsledné nové proměnné (komponenty) maximalizují rozptyl v datech a nekorelují spolu \cite{prednaska}.
+        
+    
+    \subsection{Shlukování}
+    \label{subsec:shluk}
+    
+        Shluková analýza je další metoda, která se používá pro zkoumání datových sad. Cílem shlukové analýzy je najít v datech jejich podmnožiny, shluky, tvořené podobnými datovými body a v rámci následného rozboru výsledných shluků odhalit skryté vzorce.
+        
+        Nejvýznamnějším algoritmem pro shlukovou analýzu je \textbf{K-means}. Povinným vstupním parametrem algoritmu je \textit{k} - počet výsledných shluků~–~do kolika podmnožin je potřeba rozdělit data. Tento vstupní parametr lze odhadnout například pomocí \enquote{Elbow} metody. Metoda spočívá v tom, že se spočítá suma čtverců vzdáleností datových bodů od středů shluků, kterým patří, pro různé počty shluků. Potom se na grafu hledá místo \enquote{zlomu}, tzv.~loket, ve~kterém suma čtverců vzdáleností začíná klesat pomaleji \cite{elbow}.
+        
+        Následně jsou buď náhodně, nebo cíleně, vybrány \textit{k} bodů a vypočítá se euklidovská vzdálenost ostatních datových bodů do nich. Datové body, které jsou bližší k jednomu z vybraných \textit{k} bodů, než k ostatním, tvoří shluk (viz obrázek \ref{fig:kmeans} (a)). Potom jsou přepočítány nové středy shluků a opět se spočte vzdáleností ostatních datových bodů do nich (viz obrázek \ref{fig:kmeans} (b)). Tento cyklus skončí, když se mezi iteracemi nezmění příslušnost žádného z bodů do shluku nebo se nepřekročí maximální počet iterací (viz obrázek \ref{fig:kmeans} (c)). 
+        
+        Výstupem algoritmu K-means jsou středy výsledných shluků a labely, přiřazené každému záznamu ve vstupních datech a označující příslušnost k~jednomu z clusterů. Algoritmus velmi záleží na výběru počátečních středů a~může skončit v lokálním optimu, proto je doporučené ho spouštět několikrát s~růz\-nými vstupními středy \cite [s. 451-454] {datamining}. 
+        
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/kmeans.png}}
+            \caption{Ukázka rozdělení dat na shluky při běhu algoritmu K-means \cite{datamining}}
+            \label{fig:kmeans}
+        \end{figure}
+
+    
+    \subsection{Korelace}
+    
+        \enquote{Dva atributy, X a Y, jsou korelovány, pokud jeden atribut implikuje druhý} (překlad vlastní) \cite{datamining}. Korelace může být:
+        
+        \begin{itemize}
+            \item \textbf{pozitivní} – pokud se X zvětšuje se zvyšováním hodnot Y (viz obrázek \ref{fig:corr} (a));
+            \item \textbf{nulová} – pokud není možné vztah mezi X a Y popsat lineární funkcí (viz obrázek \ref{fig:nocorr});
+            \item \textbf{negativní} – pokud se X zvětšuje se snižováním hodnot Y (viz obrázek \ref{fig:corr} (b)) \cite{datamining}.
+        \end{itemize}
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/corr.png}}
+            \caption{Pozitivní a negativní korelace \cite{datamining}}
+            \label{fig:corr}
+        \end{figure}
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/nocorr.png}}
+            \caption{Nulová korelace \cite{datamining}}
+            \label{fig:nocorr}
+        \end{figure}
+        
+       \pagebreak
+        
+       Existuje několik vzorců pro výpočet korelačního koeficientu. Tří z nejvý\-znam\-nějších jsou: 
+       
+       \begin{itemize}
+           \item \textbf{Pearsonův korelační koeficient} - potřebuje normálně distribuované spojité proměnné. Jde o nejčastěji používaný korelační koeficient; 
+           \item \textbf{Spearmanův korelační koeficient} - používá se pro non-normální distribuce (pro data s extrémními a odlehlými hodnotami). Pracuje pouze s pořadími pozorovaných hodnot, nikoli s jejich skutečnými hodnotami; 
+           \item \textbf{Kendallův korelační koeficient} - vyplývá ze stejných předpokladů, jako Spearmanův korelační koeficient. Je upřednostňován, pokud je \linebreak ve~zkoumaných datech málo záznamů nebo málo odlehlých hodnot \cite{userguidecorr}. 
+        \end{itemize}
+        
+       V rámci analýzy bude vypočten Spearmanův korelační koeficient pro jednotlivé dvojice atributů, protože se v tomto případě nejedná o normální distribuci, jelikož data jsou zřejmě zešikmená, a to mimo jiné kvůli nedostatku kontrol s výsledkem \enquote{částečně způsobile} a \enquote{nezpůsobile}.
+      
+       
+\section{Existující portály}
+
+	V této části jsou uvedené a zobrazené tři nalezené existující portály spojené se stanicemi technické kontroly, jejichž koncepce je nejpodobnější té, která je navržená v rámci této práce. Následující podsekce obsahují popis vybraných portálů a aplikací, příklady poskytovaných informací o stanicích a ukázky grafického rozhraní. 
+        
+    \subsection{mbenzin.cz}
+    \label{subsec:mbenzin}
+    
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/mbenzin.png}}
+            \caption{Portál \url{www.mbenzin.cz/STK} \cite{mbenzin}}
+            \label{fig:mbenzin}
+        \end{figure}
+        
+        Webový portál mbenzin \cite{mbenzin} je rozsáhlá a mnohoúčelová aplikace, která je zaměřena na zobrazení a porovnání cen různých druhů paliv v České republice i dalších státech Evropské unie a také informací o stanicích technické kontroly. Obsahuje taktéž aktuální novinové články týkající se automobilů, kontrol, cen benzinu a nafty apod.
+        
+        Nejdůležitější záložkou portálu pro tuto práci je záložka \enquote{CENY A MAPA STK} (viz obrázek \ref{fig:mbenzin}), která poskytuje informace o nejbližších stanicích technické kontroly a umožňuje uživateli v nich vyhledávat podle adresy. Kliknutím na název každé stanice se otevírá stránka obsahující podrobnější údaje, tj. provozní doba, ceny, telefonní číslo, e- mailová adresa a koordináty na mapě (viz obrázek \ref{fig:mbenzin_single}). 
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/mbenzin_single.png}}
+            \caption{Portál \url{www.mbenzin.cz/STK} \cite{mbenzin}}
+            \label{fig:mbenzin_single}
+        \end{figure}
+    
+        Portál má minimalistické, pohodlné a intuitivní uživatelské rozhraní, ale konkrétně v záložce STK obsahuje málo funkčností a poskytuje jen základní informace.  
+    
+    \subsection{stanice-technicke-kontroly.cz}
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/stk.png}}
+            \caption{Portál \url{www.stanice-technicke-kontroly.cz/} \cite{s-t-k}}
+            \label{fig:s-t-k}
+        \end{figure}
+        
+       Portál stanice-technicke-kontroly \cite{s-t-k} je na rozdíl od předchozího převážně věnován STK a kromě informací obsahuje inzerci služeb vyřízení technické prohlídky nebo registraci vozidla místo vlastníka (viz obrázek \ref{fig:s-t-k}).
+       
+       Na úvodní stránce je umístěná mapa, která umožňuje uživatelům vyhledávat stanice podle kraje. žádné další možnosti vyhledávání zde nejsou. Výsledky jsou vypsané ve velmi základní podobě. Kliknutím na název jednotlivé stanice se otevírá stránka obsahující podrobnější údaje, byť také základní. U vybraných stanic jsou však údaje detailnější než u jiných (viz obrázek \ref{fig:s-t-k_single}).
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/stk_single.png}}
+            \caption{Portál \url{www.stanice-technicke-kontroly.cz/} \cite{s-t-k}}
+            \label{fig:s-t-k_single}
+        \end{figure}
+        
+       Obecně vzato má tato webová aplikace příliš jednoduché a zastaralé grafické uživatelské rozhraní, nepříjemné a jednostranné vyhledávání a občas problémy s formátováním výstupů.
+        
+    \subsection{seznam-stk.cz}
+            
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/seznam-stk.png}}
+            \caption{Portál \url{www.seznam-stk.cz/} \cite{stk}}
+            \label{fig:seznam_stk}
+        \end{figure}
+        
+        Další portál je seznam-stk \cite{stk}. Jak říká název, je primárně určen pro zobrazení seznamů stanic technické kontroly a kromě toho neobsahuje žádné další funkčnosti a informace. 
+        
+        Na úvodní stránce webové aplikace je interaktivní mapa České republiky, která bohužel není funkční, a seznamy krajů a měst, podle kterých lze najít STK (viz obrázek \ref{fig:seznam_stk}). Kliknutím na název každé stanice se otevírá stránka obsahující pouze adresu, oprávnění a kontakt stanici. Taktéž není ani uvedena provozní doba (viz obrázek \ref{fig:seznam_stk_single}). 
+        
+        Je vidět, že portál není dopracován a nemá v sobě nic, kromě jednoduchého seznamu stanic, který je možné proklikat. 
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/seznam_stk_single.png}}
+            \caption{Portál \url{www.seznam-stk.cz/} \cite{stk}}
+            \label{fig:seznam_stk_single}
+        \end{figure}
+        
+    \subsection{Závěr analýzy stávajících řešení}
+    
+    V rámci analýzy stávajících řešení byly nalezeny a probrány tři existující portály (mebenzin.cz, stanice-technicke-kontroly.cz a seznam-stk.cz), poskytující podobné informace, jaké bude poskytovat portál vyvinutý v rámci této práce. 
+    
+    Nejpopulárnější ze zmíněných portálů mbenzin i portál seznam-stk obsahují interaktivní mapu, na které jsou zobrazené jednotlivé stanice. Proto jedním z menších cílů implementace bude import podobné funkce do výsledné aplikace. 
+    
+    Další výhodou webového portálu mbenzin je přítomnost cenového pře\-hledu. Jsou zde ceny technické prohlídky, evidenční kontroly a měření emisí. Mož\-nost seřazení stanic podle ceny technické kontroly je další menší cíl implementace.
+   
+    Obecně lze říci, že hlavní koncept každého z uvedených portálů je jednoduše řečeno \enquote{tabulka}, která obsahuje seznam stanic, ve kterém se lze různými způsoby vyhledávat a kliknutím na každou stanici se zobrazí podrobnější informace. 
+   
+    Je vidět, že žádný z uvedených portálů neobsahuje statistický přehled kontrol. A jistě nikde není reprezentace výsledků metod znalostního inženýrství, což bude největší výhodou a originální funkcí implementovanou do webové aplikace. 
+
+\chapter{Analýza dat}
+\label{kap:analyza}
+
+Táto kapitola se zabývá zpracováváním tabulek zmíněných v sekci \ref{sec:popisdat}, aplikací popsaných v sekci \ref{sec:postupyproanalyzu} postupů, návrhem metod pro detekci podezřelého chování a vytěžováním dalších informací z datasetů.
+
+Celá analýza byla provedena za použití nástroje \texttt{Jupyter Notebook} \cite{jupyter} pro jazyk Python.
+    
+Pro zpracování datasetů, analýzu a vytěžování informací z nich byl zvolen rychlý a jednoduchý nástroj \texttt{pandas} \cite{pandas}. Pandas je knihovna pro jazyk Python speciálně určena pro práci s 2D tabulkami.
+	
+\section{Příprava dat}
+
+    Pro snadnou a efektivní manipulaci s daty je potřeba:
+    
+        \begin{itemize}
+            \item{převést je do pohodlného formátu, přičemž pro tuto práci byl zvolen formát CSV, což je klasické jednoduché rozšíření, postačující pro účely analýzy (viz sekci \ref{subsec:oprava})};
+            \item{odstranit chybné a poškozené záznamy};
+            \item{dohledat a vytěžit z webových stránek další informace potřebné pro analýzu (viz sekci \ref{subsec:vytezovani})}.
+        \end{itemize}
+    
+    \subsection{Oprava souboru}
+    \label{subsec:oprava}
+    
+       Dataset popsáný v sekci \ref{subsec:stk2018} je dostupný z adresy uvedené v NKOD, a to ve formátu XML. Při otevření souboru libovolným XML parserem nebo validátorem se zobrazí \enquote{Fatal Error at Line 1, Char 283} nebo podobná chyba. 
+       
+       Při bližším pohledu na strukturu souboru je vidět, že se skládá z jednotlivých XML tagů \enquote{record}, které jsou umístěny jeden po druhém a samotné položky jsou atributy těchto tagů (viz výpis \ref{xml:records}).
+       
+        \lstset{language=XML,caption=Struktura souboru STK2018, label=xml:records, captionpos=b}
+        \begin{lstlisting}
+        <record STK="3205" ... VyslEmise="---"/>
+        <record STK="3114" ... VyslEmise="---"/>
+                           ...
+        <record STK="3604" ... VyslEmise="---"/>
+        \end{lstlisting}
+       
+       \texttt{Char 283} je místo, kde končí první tag \enquote{record}. Chyba na prvním řádku, kterou vrací validátor, je způsobena tím, že soubor neodpovídá běžné stromové struktuře XML dokumentu, která požaduje, aby byla skupina tagů umístěna do jednoho rodičovského tagu a rovněž vyžaduje prolog, obsahující verzi XML a kódování (viz výpis \ref{xml:records_desired}).
+       
+        \lstset{language=XML,caption=Požadovaná struktura souboru STK2018, label=xml:records_desired, captionpos=b}
+        \begin{lstlisting}
+        <?xml version="1.0" encoding="UTF-8"?>
+        <records>
+            <record STK="3205" ... VyslEmise="---"/>
+            <record STK="3114" ... VyslEmise="---"/>
+                               ...
+            <record STK="3604" ... VyslEmise="---"/>
+        </records> 
+        \end{lstlisting}
+        
+        Po přidání chybějících elementů na začátek a na konec dokumentu se musejí také odstranit zbytečné nové řádky (\texttt{\textbackslash n}). Tím končí oprava souboru. 
+        
+        Následně pomocí knihovny \texttt{xml.etree} \cite{xml} byly jednotlivé atributy kaž\-dého tagu \enquote{record} načteny do polí. V datasetu byl nalezen jenom jedem testovací záznam, přičemž ostatní jsou platné. Z výsledných datových struktur byl vytvořen pandas dataframe, který byl potom převeden do CSV tabulky a~uložen na disk pro budoucí použití.
+        
+        Ostatní datové sady zmíněné v sekci \ref{subsec:pomocne} není potřeba upravovat ani~pre\-vá\-dět do CSV, protože jsou již ve formátu xlsx, který je možné načíst do~dataframe příkazem \texttt{pd.read\_excel()}.
+        
+        Skript a ukázka výsledků jsou součástí notebooku \texttt{xml\_to\_csv.ipynb}.
+    
+    \subsection{Vytěžování informací z webových stran}
+    \label{subsec:vytezovani}
+     
+         V tabulce se seznamem STK podle krajů (viz sekci \ref{subsec:pomocne}) chybějí některé užitečné údaje o stanicích pro analýzu a zobrazení na portálu. Například pro sestavení seznamu kontrol provedených mimo pracovní dobu je potřeba dohledat tuto dobu a pro porovnání cen na STK v různých krajích a jejich zobrazení na portálu je nutné tyto ceny také zjistit.
+         
+         Potřebné informace jsou již zobrazené na portálu mbenzin.cz (viz obrázek \ref{fig:mbenzin_single}). Tyto údaje jsou zobrazené v poměrně jednotném formátu a nacházejí se na stejném místě pro každý výsledek hledání, proto je lze vytáhnout jednoduchým iterativním postupem. 
+         
+         Pro získání dat byly použity knihovny \texttt{requests} \cite{requests} a \texttt{beautifulsoup}~\cite{bs4}. Knihovna requests slouží pro zasílání HTTP požadavků a Beautiful Soup je určená pro snadné parsování získaných HTML reprezentací stránek. Beautiful Soup objekt, který je výsledkem parsování, je hnízdová datová struktura, která umožňuje filtrované vyhledávání tagů.
+        
+         V současné době obsahují jednotlivé části většiny webových aplikací uni\-kát\-ní identifikátory. Tyto identifikátory jsou umístěny do atributů HTML tagů. To jsou například atributy \texttt{id}, \texttt{class}, \texttt{itemprop} apod. Taktéž nejenom pouze \texttt{id} tagu a rovněž některé unikátní vlastnosti. Právě podle těchto atributů je možné vytěžovat jenom potřebné informace.
+        
+         Po analýze HTML reprezentací webových stránek portálu mbenzin byla nalezena umístění hledaných informací, tj. cen technické kontroly, cen evidenční kontroly, cen kontroly emisí benzínových a naftových motorů a provozních dob stanic. Na portálu je implementováno fulltextové vyhledávání, kde text je parametr specifického HTTP požadavku. Tato vlastnost byla vy\-uži\-ta pro získání informací o všech dostupných stanicích. 
+         
+         Bohužel je po doběhnutí skriptu vidět, že provozní doby stanic nejsou v~jednotném formátu a bylo potřeba je rozparsovat, aby bylo možné se v nich jednoduše orientovat. Některé údaje bylo nutné parsovat a dohledávat ručně. 
+        
+         Skript a ukázka výsledků jsou součástí notebooku \texttt{STK\_info.ipynb}.
+
+\section{Základní informace a statistiky}
+\label{sec:zaklad}
+    
+    Důležitou součástí analýzy libovolného datasetu je sběr základních statistik a závislostí mezi daty. Existuje několik užitečných nástrojů pro automatizaci tohoto procesu. Výsledky z podobných knihoven jsou ale samozřejmě jenom výchozím bodem, protože pro každou datovou sadu je vyžadován individuální postup. 
+    
+    Jednou z takových knihoven je \texttt{pandas-profiling} \cite{pandas-profiling}, která pro pandas dataframe generuje kompletní statistický popis ve formátu HTML obsahující: 
+    
+        \begin{itemize}
+            \item{datové typy sloupců;}
+            \item{unikátní a chybějící hodnoty;}
+            \item{minimum, maximum, medián, rozsah jednotlivých číselných sloupců;}
+            \item{směrodatné odchylky, koeficienty špičatosti a šikmosti;}
+            \item{nejčastější hodnoty;}
+            \item{histogramy;}
+            \item{Spearman, Pearson a Kendall matice.}
+        \end{itemize}
+        
+    Pomocí této knihovny byl vygenerován dokument popisující jednotlivé sloupce, které jsou popsáné v dalších sekcích.
+    
+    
+    \subsection{STK}
+    Informace o střední hodnotě a směrodatné odchylce jsou pro sloupec \textbf{\enquote{STK}}, který představuje číselný identifikátor stanice, zbytečné. Jsou ale relevantní tyto statistiky:
+    
+        \begin{itemize}
+            \item Celkový počet stanic, které jsou součástí datasetu, je \textbf{552}. Což je o~180~víc než oficiální počet STK v roce 2018. To je způsobené tím, že v~datové sadě jsou také přítomné záznamy o technických silničních kontrolách, které odpovídají identifikátorům mezi 8 000 a 10 000 a tvoří 185 odlišné hodnoty;
+            \item Největší počet kontrol v roce 2018 byl proveden na stanici číslo 3413. Celkem stanice obsloužila 73 558 vozidel. To, že má největší počet kontrol není anomální, protože jde o největší stanici technické kontroly v České republice, která se nachází v Plzni a obsahuje 6 linek pro osobní vozidla a 2 linky pro nákladní vozidla. Z toho počtu je ale 47 537 pravidelných prohlídek, což je ovšem vzhledem k odhadu časové náročnosti pravidelné prohlídky příliš mnoho: 
+            
+                \begin{itemize}
+                    \item provozní doba stanice je 5 dní v týdnu 11 hodin denně, což je maximálně 660 minut každý pracovní den; 
+                    \item v roce 2018 bylo 250 pracovních dnů;
+                    \item časová pracnost pravidelné prohlídky osobního vozidla je 27,91 minut, u nákladního vozidla pak 47,19 minut a u motorového vozidla 16,10 minut;
+                    \item pravidelných prohlídek motorových vozidel bylo provedeno 1 936, což jsou 4 \% z celkového počtu. 
+                \end{itemize}
+                
+            Hrubý odhad počtu pravidelných kontrol na zkoumané stanici v roce 2018, pokud stanice bude provádět jenom tento typ prohlídek, je 47~294. V datasetu je navíc ještě 26 021 kontrol jiných druhů. Je vidět, že prohlídka se v průměru koná o mnohem rychleji, než je její odhadovaná časová pracnost. 
+        \end{itemize}
+    
+    \subsection{DrTP}
+    Dalším sloupcem je \textbf{\enquote{DrTP}}, který reprezentuje druh technické prohlídky a~na\-bý\-vá 14 různých hodnot: 
+        
+        \begin{itemize}
+            \item pravidelná: \textbf{2 471 966} záznamů (\textbf{66,3 \%});
+            \item evidenční: \textbf{820 573} záznamů (\textbf{22 \%});
+            \item opakovaná: \textbf{211 330} záznamů (\textbf{5,6 \%});
+            \item před registrací: \textbf{186 819} záznamů (\textbf{5 \%});
+            \item na žádost zákazníka: \textbf{17 993} záznamů (\textbf{0,5 \%}); 
+            \item před schválení technické způsobilosti vozidla: \textbf{5 309} záznamů (\textbf{0,14 \%});
+            \item ADR: \textbf{4 318} záznamů (\textbf{0,12 \%});
+            \item pred registrací – opakovaná: \textbf{3 886} záznamů (\textbf{0,12 \%});
+            \item technická silniční kontrola: \textbf{2 581} záznamů (\textbf{0,07 \%});
+            \item technická silniční kontrola – opakovaná: \textbf{1 666} záznamů (\textbf{0,04 \%});
+            \item technická silniční kontrola – opakovaná po dopravní nehodě: \textbf{1 271}~zá\-znamů (\textbf{0,03 \%});
+            \item ADR – opakovaná: \textbf{309} záznamů (\textbf{0,008 \%});
+            \item před schválení technické způsobilosti vozidla – opakovaná: \textbf{203} záznamů (\textbf{0,005 \%});
+            \item nařízená technická prohlídka: \textbf{145} záznamů (\textbf{0,004 \%}).
+        \end{itemize}
+    
+    \subsection{VIN}    
+    Třetí sloupec je \textbf{\enquote{VIN}}, který reprezentuje unikátní identifikátor vozidla. Obsahuje \textbf{84,2 \%} odlišných hodnot. Nejčastějšími hodnotami jsou některé kombinace tří čísel, například 005, 106 nebo 092. Což není platný VIN, ale většina z těchto záznamů se nevztahuje k vozidlům, ale k přívěsům a návěsům. 
+    
+    \subsection{TypMot}
+    V datasetu je 62 848 různých typů motorů (sloupec \textbf{\enquote{TypMot}}). Z celého počtu prohlídek 266 522 (7,2 \%) nemají uvedený typ motorů, nejčastěji protože jde o přípojné vozidlo, přívěs apod. Nejčastějším typem je motor \enquote{BXE}, který je nejčastěji instalován do automobilů Škoda a Volkswagen. 
+   
+   \subsection{TZn}
+   Dalšími sloupci jsou \textbf{\enquote{TZn}} a \textbf{\enquote{ObchOznTyp}}. TZn představuje značku vozidla a obsahuje 6 266 odlišných hodnot. ObchOznTyp je model vozidla a~obsahuje 67 142 odlišných hodnot. Nejčastějšími značkami jsou: 
+        
+        \begin{itemize}
+            \item Škoda: \textbf{898 984} záznamů (\textbf{24,1 \%}), nejčástější model:
+            
+            Octavia – \textbf{342~735}~zá\-znamů (\textbf{38,1 \%});
+            
+            \item Ford: \textbf{259 757} záznamů (\textbf{7 \%}), nejčástější model: 
+            
+            Focus – \textbf{72 399}~zá\-znamů (\textbf{29 \%});
+            
+            \item Renault: \textbf{192 249} záznamů (\textbf{5,2 \%}), nejčástější model: 
+            
+            Megane – \textbf{61~041}~zá\-znamů (\textbf{31,8 \%});
+            
+            \item Peugeot: \textbf{180 757} záznamů (\textbf{4,8 \%}), nejčástější model: 
+            
+            206 – \textbf{36~376}~zá\-znamů (\textbf{20,1 \%});
+            
+            \item Volkswagen: \textbf{166 904} záznamů (\textbf{4,5 \%}), nejčástější model: 
+            
+            Golf – \textbf{40~364}~zá\-znamů (\textbf{24,2 \%}).
+        \end{itemize}
+    
+        \begin{figure}
+        \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            width=11cm,
+            enlargelimits=0.15,
+            legend style={at={(0.5,-0.15)},
+              anchor=north,legend columns=-1},
+            ylabel={\% prohlídek},
+            symbolic x coords={Škoda,Ford,Renault,Peugeot,VW},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            extra y ticks = 93.2,
+            extra y tick labels={průměr: 93.2},
+            extra y tick style={grid=major,major grid style={thick,draw=blue}}
+            ]
+        \addplot coordinates {(Škoda,94.3) (Ford,92.4) (Renault,91.5) (Peugeot,92.9) (VW,94.1)};
+        \addplot coordinates {(Škoda,5) (Ford,6.9) (Renault,7.6) (Peugeot,6.3) (VW,5.4)};
+        \addplot coordinates {(Škoda,0.7) (Ford,0.7) (Renault,0.9) (Peugeot,0.8) (VW,0.5)};
+        \legend{způsobilé,částečně způsobilé,nezpůsobilé}
+        \end{axis}
+        \end{tikzpicture}
+        \caption{Výsledky kontrol podle značky vozidla}
+        \label{fig:brand}
+        \end{figure}
+    
+    Na obrázku \ref{fig:brand} je vidět, kolik procent automobilů příslušné značky prošlo nebo neprošlo státní technickou kontrolou v roce 2018. 
+    
+    \pagebreak
+    \subsection{DatKont a DatPrvReg}
+    V datasetu jsou dva datové sloupce: \textbf{\enquote{DatKont}} a \textbf{\enquote{DatPrvReg}}, které reprezentují datum a čas prohlídky a datum první registrace vozidla. Základní informace o sloupcích: 
+ 
+        \begin{itemize}
+           \item První prohlídka v roce 2018 byla provedena 2. ledna v 05:38:33 a poslední 31. prosince v 16:07:02;
+           \item Z histogramu na obrázku \ref{fig:hist_date} je vidět, že rozložení kontrol během roku není rovnoměrné a nejpracnějšími měsíci jsou duben, květen a červen; 
+           \item Nejstarší datum registrace vozidla v datasetu je 1. ledna 1753, což je jednoduše minimální možné datum v sloupci datetime na SQL serveru~\cite{oracledocs}. Dalšími jsou automobily registrované v roce 1900, mezi kterými jsou například vozidla modelu Škoda Favorit, vyráběných v letech \linebreak 1988 až 1995, což opět vypovídá o nesprávně zadaných záznamech. 
+           \item Mimo tato chybná data prohlídek je nejstarší datum registrace osobního vozidla 31. prosince 1917. Jde o klasický automobil modelu Oakland 34 Touring, který se ve světě prodával od roku 1917. Mělo jenom 2 závady typu A a úspěšně prošlo státní technickou prohlídkou. 
+        \end{itemize}
+    
+    \begin{figure}
+        \fbox{\includegraphics[width=\textwidth]{img/hist_date.png}}
+        \caption{Počet kontrol podle data}
+        \label{fig:hist_date}
+    \end{figure}
+    
+    \pagebreak
+    
+    \subsection{DrVoz a Ct}   
+    Sloupce \textbf{\enquote{DrVoz}} a \textbf{\enquote{Ct}} jsou druh a kategorie vozidla. Dataset obsahuje 45~různých druhů a 135 různých kategorií vozidel. Nejčastějšími druhy jsou: 
+        
+        \begin{itemize}
+            \item Osobní automobil: \textbf{2 705 196} záznamů (\textbf{72,6 \%});
+            \item Nákladní vozidlo: \textbf{439 599} záznamů (\textbf{11,8 \%});
+            \item Motocykl: \textbf{200 821} záznamů (\textbf{5,4 \%}).
+        \end{itemize}
+    
+        \begin{figure}
+        \begin{tikzpicture}
+        \begin{axis}[
+            ybar,
+            width=11cm,
+            enlargelimits=0.15,
+            legend style={at={(0.5,-0.15)},
+              anchor=north,legend columns=-1},
+            ylabel={\% prohlídek},
+            symbolic x coords={Osobní automobil,Nákladní vozidlo,Motocykl},
+            xtick=data,
+            nodes near coords,
+            nodes near coords align={vertical},
+            extra y ticks = 93.2,
+            extra y tick labels={průměr: 93.2},
+            extra y tick style={grid=major,major grid style={thick,draw=blue}}
+            ]
+        \addplot coordinates {(Osobní automobil,93.8) (Nákladní vozidlo,90) (Motocykl,95.6)};
+        \addplot coordinates {(Osobní automobil,5.5) (Nákladní vozidlo,8.9) (Motocykl,4.1)};
+        \addplot coordinates {(Osobní automobil,0.7) (Nákladní vozidlo,0.9) (Motocykl,0.2)};
+        \legend{způsobilé,částečně způsobilé,nezpůsobilé}
+        \end{axis}
+        \end{tikzpicture}
+        \caption{Výsledky kontrol podle druhu vozidla}
+        \label{fig:druhvozidla}
+        \end{figure}
+    
+    Na obrázku \ref{fig:druhvozidla} je vidět, kolik procent automobilů příslušného druhu prošlo nebo neprošlo státní technickou kontrolou v roce 2018.
+    
+    \subsection{Km}
+    První číselný sloupec datasetu je \textbf{\enquote{Km}} a reprezentuje počet najetých kilometrů. Střední počet kilometrů je \textbf{158 320}, medián je pak \textbf{96 955} a maximum je \textbf{9 944 330}.
+    
+    \subsection{ZavA, ZavB a ZavC}
+    Dalšími sloupci jsou počet závad typu A (\textbf{\enquote{ZavA}}), typu B (\textbf{\enquote{ZavB}}) \linebreak a~typu~C (\textbf{\enquote{ZavC}}). Počet prohlídek, ve kterých nebyly zjištěny žádné závady: \linebreak \textbf{1~618~466} (\textbf{43,4 \%}). 
+    
+    Základní statistiky: 
+    
+        \begin{itemize}
+            \item typ A: 
+                \begin{itemize}
+                    \item střední počet: \textbf{2,001};
+                    \item maximální počet: \textbf{44};
+                    \item směrodatná odchylka: \textbf{2,57};
+                \end{itemize}
+            \item typ B: 
+                \begin{itemize}
+                    \item střední počet: \textbf{0,166};
+                    \item maximální počet: \textbf{37};
+                    \item směrodatná odchylka: \textbf{0,8};
+                \end{itemize}
+            \item typ C: 
+                \begin{itemize}
+                    \item střední počet: \textbf{0,009};
+                    \item maximální počet: \textbf{23};
+                    \item směrodatná odchylka: \textbf{0,135};
+                \end{itemize}
+        \end{itemize}
+    
+    \subsection{VyslEmise a VyslSTK} 
+    Poslední dva sloupce (\textbf{\enquote{VyslSTK}}) a (\textbf{\enquote{VyslEmise}}) jsou výsledky technické prohlídky a měření emisí. U velké části prohlídek (35,5 \%) není uveden výsledek měření emisí, což je způsobené druhem technické kontroly, například evidenční kontrola nezahrnuje měření emisí. Z celého datasetu je 6 484 pro\-hlídek, u kterých je nevyhovující výsledek emisí a 918, u kterých je výsledek částečně vyhovující, což je jenom 0,27 \% a 0,04 \%. 
+    
+    
+    \subsection{Korelace} 
+    Celkem je v datově sadě 176 773 chybějících hodnot, což tvoří jenom 0,3~\%. Rozložení sloupců podle typu je následující: 9 kategorických, 2 datové, 5 numerických.
+    
+    Pro snadný výpočet korelačního koeficientu je potřeba kategorické sloupce převést do numerických, což jde jednoduše pomocí nativní funkce pandasu \texttt{cat.codes}, která byla aplikována na každý sloupec typu \texttt{object}. 
+    
+    Obrázek \ref{fig:spear} znázorňuje výsledky výpočtu Spearmanova korelačního koeficientu pro jednotlivé dvojice sloupců. 
+    
+    \begin{figure}[ht]
+        \fbox{\includegraphics[width=\textwidth]{img/spear.png}}
+        \caption{Korelační matice: Spearmanův korelační koeficient}
+        \label{fig:spear}
+    \end{figure}
+
+    \pagebreak    
+    
+    Je vidět, že nejvíce korelovanými hodnotami jsou:
+        
+        \begin{itemize}
+            \item VyslSTK a ZavB/ZavC: výsledek kontroly a počet závad typu B/C. Vysvětlení je jednoduché – výsledek libovolné kontroly, na které byla zjištěna alespoň jedna závada typu B/C se hned mění na \enquote{částečně způsobilé} nebo \enquote{nezpůsobilé};
+            \item VyslEmise a DrTP: výsledek měření emise a druh technické prohlídky. Důvod tohoto je triviální. Výsledek měření emise se neuvádí u některých druhů prohlídek;
+            \item ZavA a Km: počet závad typu A a počet najetých kilometrů. Vysvětlení je také očividné. Čím více je automobil v provozu, tím víc se opotřebuje;
+            \item ZavA a DrTP: počet závad typu A a druh technické prohlídky. Největší počet závad A se zjišťuje během opakované prohlídky a během prohlídky ADR se nezjišťují žádné, skoro stejně jako během evidenční kontroly, tudíž počet závad typu A je závislý na typu prohlídky;
+            \item ZavA a VyslEmise:  počet závad typu A a výsledek měření emisí. Samotný výsledek emisí a počet závad typu A nejsou silně korelované, ale korelované jsou počet závad typu A a přítomnost výsledku emise.
+        \end{itemize}
+        
+\section{Shlukování}
+\label{sec:cluster}
+
+    \begin{figure} [ht]
+        \fbox{\includegraphics[width=\textwidth]{img/elbow.png}}
+        \caption{K-means: Odhad nejlepšího počtu shluků pomocí Elbow metody}
+        \label{fig:elbow}
+    \end{figure}
+    
+    \begin{figure} [ht]
+        \fbox{\includegraphics[width=\textwidth]{img/9dim.png}}
+        \caption{K-means: Shluky před redukcí dimenzionality}
+        \label{fig:9dim}
+    \end{figure}
+    
+    \begin{figure} [ht]
+        \fbox{\includegraphics[width=\textwidth]{img/2dim.png}}
+        \caption{K-means: Shluky po redukci dimenzionality do 2 dimenzí}
+        \label{fig:2dim}
+    \end{figure}
+    
+    \begin{figure} [ht]
+        \fbox{\includegraphics[width=\textwidth]{img/3dimenze.png}}
+        \caption{K-means: Shluky po redukci dimenzionality do 3 dimenzí}
+        \label{fig:3dim}
+    \end{figure}
+
+    Pro odhalení skrytých vzorů v datech se mimo jiné používá shluková analýza. V této sekci je popsán postup hledání podmnožin dat, shluků, v~datasetu STK2018.
+   
+    Shlukování bylo provedeno pomocí algoritmu K-means, popsaného v sek\-ci~\ref{subsec:shluk}. Byla využita opensourcová knihovna pro datovou ana\-lý\-zu \linebreak \texttt{scikit-learn}~\cite{scikit-learn}.
+   
+    Kategorické sloupce je pro jednodušší výpočet vzdáleností potřeba převést do numerických pomocí nativní funkce pandasu \texttt{cat.codes}, která byla aplikována na každý sloupec typu \texttt{object}. Nekategorické sloupce \enquote{VIN} \linebreak a \mbox{\enquote{DatKont}} jsou pro shlukování zbytečné, stejně jako identifikátor stanice (\enquote{STK}). Sloupec \enquote{DatPrvReg} v sobě ale nese informace o stáří automobilů, což je důležitý údaj, který může ovlivnit rozložení dat do shluků. \mbox{K-means} v~\texttt{scikit-learn} se bohužel neumí vypořádat s typy \texttt{timestamp} nebo \texttt{datetime}, proto byl \mbox{\enquote{DatPrvReg}} omezen na počet roků uplynulých od roku registrace. 
+   
+    Po odstranění zbytečných sloupců a konvertování kategorických sloupců do numerických zůstalo v dataframe 9 sloupců typu \texttt{int}, které v sobě nesou informace o vozidle, které se zúčastnilo prohlídky a nikoliv o samotné prohlídce. Rozsahy hodnot jednotlivých položek jsou ale velmi rozdílné a~můžou zešikmit výsledné shluky, proto je nutné je normalizovat. V balíčku \texttt{preprocessing} knihovny \texttt{scikit-learn} existuje třída \texttt{MinMaxScaler}, pomocí které lze šká\-lo\-vat hodnoty a vyhnout se ztrátě vlivu malých čísel na výslednou vzdálenost.
+   
+    Po normalizaci dat je potřeba odhadnout nejlepší počet shluků. Existuje několik metod pro takový odhad. V rámci této práce byla využita metoda, která se nazývá \enquote{Elbow Method}. Metoda spočívá v tom, že se spočítá suma čtverců vzdáleností datových bodů od středů shluků, kterým patří, pro různé počty clusterů. Potom se vykreslí graf závislostí sumy a počtu shluků, na kterém se vyhledá místo \enquote{zlomu}. Na výsledném grafu (viz obrázek \ref{fig:elbow}) je vidět, že suma čtverců vzdáleností výrazně klesla po změně počtu shluků z~2~na~3 a potom začala klesat rovnoměrně. Proto za výsledné místo zlomu bylo vzato číslo 3. 
+    
+    Po doběhnutí algoritmu byly vytvořeny tři shluky (viz obrázek \ref{fig:9dim}), které obsahují 1 224 645, 1 919 929 a 583 795 prvků. Data obsahují 9 dimenzí a~rozdělení na shluky není zřejmé, proto bylo pro lepší vizualizaci rozhodnuto použít metodu, která se nazývá Principal Component Analysis (PCA)~–~ana\-lý\-za hlavních komponent. Metoda spočívá v tom, že redukuje počet dimenzí pomocí projekcí na nižší dimenzionální prostor.  
+    
+    Byla použita třída \texttt{PCA} z balíčku \texttt{decomposition} knihovny \texttt{scikit-learn}. Analýza rozptylu v datech v závislosti na počtu komponent ukázala, že optimální počet komponent je mezi 2 a 3. Po redukci dimensionality do 2 dimenzí (viz obrázek \ref{fig:2dim}) a do 3 dimenzí (viz obrázek \ref{fig:3dim}) jsou výsledné tři shluky zjevně rozdělené. Postup byl převzat z článku \cite{pca}.
+   
+    Pro každý cluster byl vygenerován stejný \texttt{profile report}, jako v sekci~\ref{sec:zaklad}. Tyto reporty ukazují, že shluky jsou rozdělené primárně podle značky vozidla. První cluster obsahuje většinou automobily značky Škoda a další, druhý~–~Ford, Renault a další, třetí – Fiat, Audi, BMW a další. Střední stáří vozidla, počty najetých kilometrů a závad různých typů jsou u všech třech shluků skoro stejné. Shluky mají dokonce i stejný průměr úspěšností u technické prohlídky. 
+    
+    Celkové výsledky shlukové analýzy vypadají následovně. Data jsou roz\-dě\-li\-tel\-ná především podle značky vozidla, mimo kterou nejsou mezi clustery žádné rozdíly, což znamená, že data nejsou pro shlukovou analýzu vhodná, nebo v nich nejsou žádné zjevné segmenty. 
+
+    Skript a ukázka výsledků jsou součástí notebooku \texttt{clustering.ipynb}.
+
+
+\section{Odhalení podezřelého chování}
+
+    Jedním z cílů této práce je odhalení podezřelého chování na stanicích technické kontroly. Součástí zmíněných v sekci \ref{sec:popisdat} dat nejsou kamerové záznamy, proto nelze s jistotou tvrdit, že stanice podvádějí, ale je možné objevit některé podezřelé příznaky. Například kontroly mimo pracovní dobu stanice, anomálně vysoká hustota prohlídek v určité časy, časové souběhy kontrol a další. 
+
+    \subsection{Kontroly mimo pracovní dobu}
+    
+        Jednou ze základních věcí, kterou je možné zjistit z dat, která jsou již k~dispozici, je množství kontrol, provedených mimo pracovní dobu stanic, tj.~po zavírací době nebo mimo pracovní den. Pro provedení této analýzy bude potřeba celý seznam jednotlivých kontrol a seznam stanic s informacemi o~pracovní době vytěženými z webu, které jsou popsané v sekci \ref{subsec:vytezovani}.
+        
+        Kvůli tomu, že u některých ze stanic není známá jejich pracovní doba, budou kontroly, které na nich provedly, přeskočeny. Tímto se ovšem ztratí jen 712~360 (19 \%) záznamů, což není pro celkovou analýzu kritický objem. 
+        Po načítání CSV souborů do \texttt{pandas dataframe} je důležité převést sloupec DatKont v tabulce se seznamem prohlídek do typu \texttt{datetime} z nativního modulu Pythonu, který umožňuje snadný přístup k jednotlivým položkám timestampu, které budou využity: počtu hodin, minut a dnů. Funkce \texttt{weekday()} vrací den v týdnu pro daný datetime objekt. Ale pozor: 0 odpovídá pondělí a~6 je neděle. 
+        
+        Díky tomu, že je ve výsledném seznamu stanic pracovní doba uvedená v~jednotném formátu, lze zjistit, zdali byla kontrola provedena v daném ča\-so\-vém rozmezí, a to parsováním pracovní doby (ve formátu string) pomocí regulárního výrazu, zachycením konkrétních čísel pomocí \texttt{match.group()} a~po\-rov\-náním s~jednotlivými položkami timestampu.
+        
+        Po doběhnutí scriptu, který zároveň ukládal kontroly mimo pracovní dobu do samostatného CSV souboru, se ukázalo, že 235 z 247 zkoumaných stanic provedly alespoň jednu takovou prohlídku v roce 2018. Samozřejmě se také musí vzít v úvahu to, že některé pracovní doby uvedené na webových stránkách nejsou platné. Bohužel ale neexistuje žádný zdroj informací, například kromě obvolávání jednotlivých stanic, ze kterého je možné vytěžit skutečná data.
+        
+        Celkový počet prohlídek mimo uvedenou pracovní dobu je 101 278, což jsou 3 \% z 3 016 009 záznamů. Z té množiny bylo 25 117 (25 \%) provedeno mimo pracovní den: 
+        
+            \begin{itemize}
+                \item{Pondělí:  380;}
+                \item{Úterý:  368;}
+                \item{Středa:  405;}
+                \item{Čtvrtek:  381;}
+                \item{Pátek:  6 236;}
+                \item{Sobota:  17 063;}
+                \item{Neděle:  284.}
+            \end{itemize}
+            
+        Počty kontrol v sobotu a v pátek vzbuzují podezření, že některé provozní doby nejsou správně zadané. Stejná situace je pak u kontrol po zavírací době stanic, kdy u některých stanic tyto prohlídky tvořily 20–30 \% celoročního počtu. Proto byly pro ověření ručně dohledány pracovní doby těch stanic, které mají počet kontrol mimo uvedenou pracovní dobu větší než 200.
+        
+        Po opravě a odstranění některých záznamů zůstalo jenom 26 718 prohlídek mimo pracovní dobu, z nichž 1 994 mimo pracovní den. Z těchto pak 127~v~ne\-dě\-li a 1 867 v sobotu. Data v databázi byla upravena a ve finální reprezentaci výsledků na portálu se chybné informace nezobrazí. 
+
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/out_of_time_range.png}}
+            \caption{Počty prohlídek mimo pracovní dobu podle odchylky od uvedené pracovní doby}
+            \label{fig:out_of_time_range}
+        \end{figure}
+        
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/out_of_working_hours.png}}
+            \caption{Počty prohlídek mimo pracovní dobu podle času a dnu kontroly}
+            \label{fig:weekday_and_hours}
+        \end{figure}
+        
+        Na obrázku \ref{fig:out_of_time_range} je vidět, že většina kontrol provedených mimo provozní doby stanic, byla provedena v průběhu 60 minut před otevírací nebo po~za\-ví\-rací hodině, ze kterých víc než polovina během 15 minut. Toto chování podezřelé není. Podezřelejší jsou ale kontroly, které patří do posledního intervalu na obou grafech na obrázku \ref{fig:out_of_time_range}. Většina z těchto kontrol byla provedená v~pátek večer. Z nich 32 bylo provedeno do 6 hodiny ráno a 195 po 8 hodině večer.
+        
+        Celkové rozložení podezřelých prohlídek z hlediska provozní doby stanic je vidět na obrázku \ref{fig:weekday_and_hours}, který zobrazuje počty prohlídek mimo pracovní dobu podle času a dnu kontroly. 
+
+        Prohlídky mimo pracovní dobu byly zaznamenány u \textbf{229} z 247 zkoumaných stanic a \textbf{43} stanic provádělo kontroly mimo pracovní den. 
+        
+        Skript a ukázka výsledků jsou součástí notebooku \linebreak \texttt{out\_of\_working\_hours.ipynb}.
+
+    \subsection{Kapacita}
+    
+    Součástí datasetu STK2018 bohužel není doba trvání prohlídky, ale jenom datum a čas zápisu do systému. Stejně tak není součástí seznamu stanic dostupného na stránkách Ministerstva dopravy ani počet kontrolních linek. Ale na se každý rok zveřejňuje časové pracnosti kontrol a některé stanice na svých webových stránkách uvádějí počet kontrolních linek. Z toho lze odhadnout průměrný počet prohlídek, které stanice provede během určitého časového intervalu, a následně lze tento počet porovnat se skutečným počtem. 
+    
+    \begin{table}[ht]\centering
+     	\caption[Kapacita vybraných stanic technické kontroly]{Kapacita vybraných stanic technické kontroly}\label{tab:kapacita}
+     	\begin{tabular}{|c|c|c|c|c|c|}
+     	\hline
+     		STK	& kapacita & evidenční & pravidelná & pracnost & pracovní minuty	\tabularnewline \hline \hline
+     		3851 & 2 & 6 665 & 18 342 & 574 443 & 330 000 \tabularnewline \hline
+     		3413 & 8 & 11 818 & 30 139 & 952 032 & 1 320 000 \tabularnewline \hline
+     		3814 & 3 & 3 316 & 11 944 & 364 461 & 612 000 \tabularnewline \hline
+     		3114 & 4 & 12 378 & 11 122 & 426 521 & 624 000 \tabularnewline \hline
+     		3234 & 2 & 5 696 & 10 747 & 353 377 & 215 100 \tabularnewline \hline
+     	\end{tabular}
+     \end{table}
+    
+    Byly zjištěny počty kontrolních linek a provozní doby některých vybraných stanic. Potom byly u těchto stanic vypočítány pravidelné prohlídky a evidenční kontroly kategorie M1 a odhadnuta celková časová pracnost v minutách za celý rok na základě hodnot uvedených na stránkách Ministerstva dopravy a~popsaných v sekci \ref{subsec:infoprohl}. Následně byly vypočítány počty pracovních minut, které měla každá stanice v roce 2018, a to na základě počtů kontrolních linek, pracovní doby a počtu pracovních dnů v roce 2018. Výsledky jsou zobrazené v tabulce \ref{tab:kapacita}.
+    
+    Spočítané pracovní minuty samozřejmě úplně neodpovídají skutečnému času strávenému na provedení prohlídek. Například jsou v počtu pracovních minut také prohlídky jiných kategorií a zároveň není ošetřena doba mezi jednotlivými prohlídkami a taktéž doba, ve které nejsou klienti apod. Také musí být vzato v úvahu to, že odhad pracnosti je jenom odhad a některé prohlídky mohou trvat kratší dobu. Proto za podezřelé může být považován jenom skutečně velký rozdíl mezi odhadem pracnosti a celkovým počtem pracovních minut. 
+    
+    Tento rozdíl je vidět u stanice číslo 3851 (54 \%). Pro tuto stanici bylo zjištěno, že v průměru provádí 101 kontrol kategorie M1 denně, ze kterých je 74 pravidelných a 27 evidenčních. Což je pro stanici, která obsahuje jenom dvě kontrolní linky poměrně vysoký počet. Na obrázku \ref{fig:density3851} je vidět, že v~některých dnech stanice provedla více než 120 kontrol a v dalších dokonce více než 140. 
+    
+    \begin{figure} [ht] \centering
+        \fbox{\includegraphics[scale=0.7]{img/density3851.png}}
+        \caption{Hustota prohlídek kategorie M1 stanice číslo 3851}
+        \label{fig:density3851}
+    \end{figure}
+    
+    Lze předpokládat, že v dny s největší hustotou prohlídek stanice provedla anomální počet evidenčních kontrol, proto je počet záznamů tak vysoký. Ale na obrázku \ref{fig:topdays} je vidět, že počet pravidelných prohlídek v těch dnech sahá nad 120. 
+    
+    \begin{figure} [ht] \centering
+        \fbox{\includegraphics[scale=0.7]{img/topdays.png}}
+        \caption{Počet prohlídek kategorie M1 stanice číslo 3851 v dnech největší hustoty}
+        \label{fig:topdays}
+    \end{figure}
+    
+    Pro uvedený počet pracovních linek a pracovní doby, která činí 11 hodin denně, musí platit, že každá pravidelná prohlídka trvala cca 11 minut a evidenční kontrola méně než 4 minuty, což je skutečně málo a s ohledem na odhad pracnosti toto vypadá podezřele. 
+    
+    Skript a ukázka výsledků jsou součástí notebooku \texttt{capacity.ipynb}.
+    
+    \subsection{Časové souběhy kontrol}
+    
+    Další metodou navrženou v rámci této práce pro odhalení anomálního chování na stanicích technické kontroly je hledání časově souběžných kontrol automobilů jednotlivých značek. 
+    
+    Pro každou značku vozidla, kterých je 6 266, bylo spočítáno kolikrát se na stejné stanici potkala s každou další značkou. Setkáním se rozumí časový souběh, což s ohledem na odhad trvání prohlídky bylo rozhodnuto stanovit 27 minut před a 27 minut po. Také z datasetu musejí být vyloučeny záznamy typu návěs, přívěs, přípojné vozidlo apod. Tyhle zvláštní typy jsou souběžné s určitými značkami automobilu a nic podezřelého v tom není. Nejčastější dvojice značek jsou samozřejmě kombinace Škody a dalších nejpopulárnějších značek v České republice, konkrétně pak Ford a Škoda, Renault a Škoda, Škoda a Peugeot, Volkswagen a Škoda apod. Toto vůbec není překvapující nebo anomální. 
+    
+    Pro zachycení anomálního chování pro každou dvojici značek byla proto vypočtena velmi naivní pravděpodobnost, že se potkají, na základě počtu automobilů příslušné značky v datasetu. Následně byl vypočten odhad počtu setkání na základě pravděpodobnosti a procentuální rozdíl mezi odhadem a~skutečným počtem. 
+    
+    Dvojice značek automobilů s největším procentuálním rozdílem jsou: 
+    
+    \begin{itemize}
+        \item Gloria a Mercedes: Gloria je vojenské vozidlo, které se v datasetu vyskytuje jenom 4krát a vždy spolu s dalším vojenským vozidlem značky Mercedes (identifikátory vozidel jsou různé, takže jde jenom o souběh značek, nikoliv automobilů); 
+        
+        \pagebreak
+        
+        \item Irisbus a SOR, Irisbus a Karosa: jsou to značky autobusů a je normální, že automobily patřící do jednoho autoparku jezdí na technickou prohlídku spolu; 
+        \item Porsche a Italmoto: Italmoto je velmi vzácná značka motocyklu (16~zá\-znamů), která byla prohlédnuta na jedné stanici v jeden den a \mbox{Porsche} je jednoduše nejvzácnější značka, která v ten čas náhodou přijela na~pro\-hlíd\-ku.   
+    \end{itemize}
+    
+    Dvojice značek automobilů s největším procentuálním rozdílem a počtem setkání větším než 1000, jsou: 
+    
+    \begin{itemize}
+        \item Tatra a DAF;
+        \item Scania a DAF;
+        \item MAN a DAF; 
+        \item a další modely nákladních automobilů.
+    \end{itemize}
+    
+    Z toho plyne, že nákladní automobily, traktory a tahače mají sklony jezdit na prohlídku spolu, proto byly z datasetu vyloučeny všechny typy vozidel, kromě osobních automobilů a skript byl spuštěn znovu.
+    
+    Dvojice značek osobních automobilů s největším procentuálním rozdílem a počtem setkání větším než 100, jsou: 
+    
+    \begin{itemize}
+        \item Ferrari a BMW;
+        \item Lexus a Mercedes-Benz;
+        \item Volvo a Lexus;
+        \item Mercedes-Benz a Porsche;
+        \item BMW a Porsche.
+    \end{itemize}
+    
+    Dvojice značek osobních automobilů s největším procentuálním rozdílem a počtem setkání větším než 1000, jsou:
+    
+    \begin{itemize}
+        \item Volvo a Mercedes-Benz;
+        \item Volvo a BMW;
+        \item BMW a Mercedes-Benz;
+        \item Toyota a Volvo;
+        \item Audi a Mercedes-Benz.
+    \end{itemize}
+
+    Většina uvedených souběžných značek patří do skupiny drahých automobilů a lze předpokládat, že vozidla příslušných značek mají sklon jezdit na~kon\-troly do určité skupiny STK, což podezřelé není.
+   
+    Anomálními ale jsou například časté souběhy dražších automobilů a lev\-nějších. Častými jsou myšleny souběhy, jejichž počet daleko přesahuje odhad. Například:  
+    \begin{itemize}
+        \item Alfa Romeo a Fiat se na jedné ze stanic setkaly dvakrát tolik, než bylo odhadnuto;
+        \item Saab a Audi nebo Mercedes se také na jedné ze stanic setkaly dvakrát tolik, než bylo odhadnuto; 
+    \end{itemize}
+    
+    Výsledky této analýzy poukázaly na přítomnost příznaků podezřelého cho\-vá\-ní, tj. anomálně častých souběhů značek automobilů, na 46 z 419 zkoumaných stanic.
+    
+    Skript a ukázka výsledků jsou součástí notebooku \linebreak \texttt{vehicle\_conjunction.ipynb}.
+    
+    
+\section{Detekce anomálií}
+\label{subsec:detekce}
+
+    \begin{figure} \centering
+        \fbox{\includegraphics[width=12cm]{img/min_samples.png}}
+        \caption{DBSCAN: Počet odlehlých bodů podle parametru min\_samples}
+        \label{fig:min_samples}
+    \end{figure}
+
+    \begin{figure}
+        \fbox{\includegraphics[width=\textwidth]{img/dbscan_output.png}}
+        \caption{DBSCAN: Výsledek běhu algoritmu}
+        \label{fig:dbscan_output}
+    \end{figure}
+    
+    \begin{figure}
+        \fbox{\includegraphics[width=\textwidth]{img/no_outliers.png}}
+        \caption{DBSCAN: Výsledek běhu algoritmu po vyloučení sloupců \mbox{VyslSTK} a VyslEmise}
+        \label{fig:dbscan_output_no}
+    \end{figure}
+    
+    \begin{figure}
+        \fbox{\includegraphics[width=\textwidth]{img/dbscan_output_2.png}}
+        \caption{DBSCAN: Výsledek běhu algoritmu po vyloučení sloupců \mbox{VyslSTK} a VyslEmise a změně parametru $\mathrm{\varepsilon}$}
+        \label{fig:dbscan_output_2}
+    \end{figure}
+    
+    V rámci této práce byla provedena detekce anomálií pomocí shlukovací metody DBSCAN, popsané v sekci \ref{sec:postupyproanalyzu}.
+   
+    Nejprve byly všechny hodnoty převedeny do numerických a normalizovány stejně jako v sekci \ref{sec:cluster}. Potom byly opět vypočítány hlavní komponenty a~vý\-sled\-ný trojdimenzionální dataset byl použit jako vstup do algoritmu \mbox{DBSCAN}. Byla využita třída \mbox{DBSCAN} balíčku \texttt{cluster} knihovny \texttt{scikit-learn}. Bo\-hu\-žel implementace tohoto algoritmu je paměťově náročná a rychle vy\-čer\-pá\-vala celou dostupnou paměť (cca 9 GB), pokud vstupní data obsahovala víc než 100 000 řádků. Proto byl objem vstupních dat omezen na tento počet záznamů a~algoritmus byl spuštěn opakovaně. 
+    
+    Důležitými vstupními parametry algoritmu jsou maximální vzdá\-le\-nost dvou sou\-sed\-ních bodů a minimální počet sousedů proto, aby se bod považoval za jádro (\texttt{min\_samples}). Při vzdáleností menší než 0,2 se za odlehlé považovalo 20—25 \% datových bodů a při vzdáleností větší než 0,2 naopak skoro žádné procento. Proto bylo rozhodnuto, že je 0,2 optimální vzdálenost. Na obrázku \ref{fig:min_samples} je vidět vývoj počtu nalezených odlehlých bodů se zvýšením \texttt{min\_samples}. Počet anomálií mírně roste do cca 38, potom začíná růst rychle. Z toho bylo rozhodnuto, že optimální počet je 38 (místo zlomu grafu).  
+    
+    Zajímavou vlastností algoritmu DBSCAN je to, že jako vstupní parametr není vyžadován počet shluků. Při každém spuštění vypadal výsledek algoritmu skoro stejně (viz obrázek \ref{fig:dbscan_output}) a obsahoval 2 hlavní shluky a cca 20 odlehlých bodů (na grafu jsou označeny červenou barvou). 
+
+    Algoritmus byl spuštěn opakovaně a všechny nalezené body, byly seskupeny do jednoho datasetu. 
+    
+    Většinu (95.7 \%) odlehlých bodů tvoří prohlídky, které dostaly jako vý\-sle\-dek kontroly \enquote{částečně způsobilé}a jako výsledek měření emisí \enquote{částečně vyhovuje} (52 \%) nebo \enquote{nevyhovuje} (45.6 \%). Samozřejmě tehdy mají na rozdíl od celého datasetu mnohem vyšší průměrný počet vad typu B (nevyhovující emise většinou spadají do této kategorie) a nepatrně vyšší počet vad ostatních typů. Průměrný počet najetých kilometrů a stáří automobilů, patřících do anomálií, se skoro neliší od normálních bodů. Překvapivé je, že nejčastější značkou mezi anomáliemi je Fiat, druhou nejčastější je Škoda. 
+    
+    Obecně vzato byly tyto body algoritmem považovány za anomálie nejspíše kvůli tomu, že rozdělení prohlídek podle výsledku kontroly a měření emisí je zřejmě zešikmené. Po vyloučení dvou sloupců, VyslSTK a VyslEmise, vypadalo rozdělení na shluky úplně jinak (viz obrázek \ref{fig:dbscan_output_no}) a se stejnými vstupními parametry algoritmu nebyl nalezen žádný odlehlý bod. 
+    
+    Po změně parametru $\mathrm{\varepsilon}$, který označuje maximální vzdálenost mezi body, aby se považovaly za sousední, na 0,15 bylo nalezeno mnohem víc odlehlých bodů (viz obrázek \ref{fig:dbscan_output_2}, anomálie jsou označené červenou barvou). Většina z těchto bodů reprezentovala opakované technické silniční prohlídky a další druhy, kterých je v datasetu málo. Po vyloučení sloupce \enquote{DrTP} (druh pro\-hlíd\-ky) nebyla nalezena žádná anomálie a výsledek vypadal podobně jako na obrázku \ref{fig:dbscan_output_no}.
+
+    Skript a ukázka výsledků jsou součástí notebooku \linebreak \texttt{anomaly\_detection.ipynb}.
+    
+\chapter{Návrh}
+\label{kap:navrh}
+
+V této kapitole jsou definovány hlavní případy užití webové aplikace, která bude vytvořena v rámci této práce, popsán databázový model aplikace, navrhnuta architektura portálu a popsány technologie a nástroje, které budou použity při implementaci. 
+
+\section{Případy užití}
+\label{sec:usecase}
+    
+    Případ užití je seznam akcí, které popisují interakcí mezi systémem, v tomto případě webovým portálem, a uživatelem. Alistair Cockburn udává tuto definici případů užití: \enquote{Případem užití je popis možných sekvencí interakcí mezi systémem a externími aktéry souvisejících s konkrétním cílem.} (překlad vlast\-ní) \cite [s. 15]{cockburn}.
+    
+    Definování případů užití je důležitou součástí návrhu libovolného systému. Během tohoto procesu se stanovují cíle projektu, které pomáhají odhalit pří\-pad\-né slabé stránky. Také se usnadňuje vymezení primárních bodů pro implementaci. 
+    
+    Pro zobrazení případů užití existuje velké množství různých nástrojů. V~rámci této práce budou využity UML diagramy nakreslené pomocí programu Enterprise Architect \cite{ea} od společností Sparx Systems. 
+    
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/usecase.png}}
+            \caption{Model případů užití}
+            \label{fig:usecase}
+        \end{figure}
+    
+    Na obrázku \ref{fig:usecase} jsou uvedeny základní případy užití portálu, tj. funkcionality, které bude navrhovaný systém poskytovat svým uživatelům. Model obsahuje pouze jednoho aktéra, jelikož účel a způsob použití webové aplikace nezáleží na typu uživatele.
+    \pagebreak
+    \subsection{Zobrazení seznamu stanic}
+    
+        Umožňuje uživateli zobrazit úplný seznam stanic technické kontroly v České republice.
+        
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Uživatel si přeje zobrazit celý seznam stanic technické kontroly v České republice.
+            \item Uživatel stiskne tlačítko \textit{Stanice} v hlavičce portálu.
+            \item Uživateli se načte stránka \textit{Stanice} obsahující tabulku ze všemi stanicemi v České republice se sloupci STK ID, provozovatel, město, adresa a cena prohlídky.
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná ve 3. kroku základního scénáře, jestliže se nenačte seznam stanic. 
+            \item Systém zobrazí hlášku v podobě: \enquote{Je nám líto, ale při načítání seznamu stanic došlo k chybě.}
+        \end{enumerate}
+    
+    \subsection{Vyhledávání v seznamu stanic}
+    
+        Umožňuje uživateli vyhledávat v úplném seznamu stanic technické kontroly v~České republice.
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Po načtení seznamu stanic si uživatel přeje v tom seznamu vyhledávat.
+            \item Uživatel zadá číslo, adresu, město nebo provozovatele stanice do textového pole umístěného nad seznamem stanic.
+            \item Systém přefiltruje seznam stanic a vyloučí záznamy, u kterých žádný z~atributů neodpovídá požadavku.
+            \item Uživateli se zobrazí přefiltrovaný seznam stanic, které odpovídají po\-ža\-da\-vku. 
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná v 4. kroku základního scénáře, jestliže po filtrování nezbude ani jedna stanice. 
+            \item Systém zobrazí hlášku v podobě: \enquote{Je nám líto, ale požadovaná stanice nebyla nalezena.}
+        \end{enumerate}
+        
+        \subsection{Seřazení stanic podle ceny kontroly}
+    
+        Umožňuje uživateli seřadit stanice buď již přefiltrované po vyhledávání, nebo všechny stanice technické kontroly podle ceny technické prohlídky. 
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Po načtení seznamu stanic nebo po filtraci seznamu si uživatel přeje seřadit stanice podle ceny technické kontroly.
+            \item Uživatel klikne na sloupec \textit{Cena}.
+            \item Uživateli se zobrazí seznam stanic seřazený vzestupně podle ceny technické prohlídky.
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná ve 3. kroku základního scénáře, jestliže u některých stanic nebude uvedená cena kontroly. 
+            \item Stanice, u kterých nebude uvedená cena, budou zobrazené na konci seřazeného seznamu.
+        \end{enumerate}
+        
+    \subsection{Zobrazení informací o konkrétní stanici}
+    
+        Umožňuje uživateli zobrazit kompletní informace o každé stanici technické kontroly včetně statistik kontrol v roce 2018. 
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Po načtení seznamu stanic si uživatel přeje zobrazit podrobnější informace o konkrétní stanici.
+            \item Uživatel klikne na číslo požadované stanice zobrazené ve formě tlačítka.
+            \item Uživateli se načte stránka obsahující údaje o vybrané stanici: rozsah oprávnění, provozní doba, e-mail, telefonní číslo apod. A taktéž statistiky kontrol v roce 2018 ve formě grafů.
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná ve 3. kroku základního scénáře, jestliže pro vybranou stanici není zaznamenán některý z údajů.
+            \item Uživateli se zobrazí jenom ty sekce údajů, pro které jsou k dispozici data.  
+        \end{enumerate}
+        
+    \subsection{Zobrazení hromadných statistik kontrol}
+    
+        Umožňuje uživateli zobrazit hromadné statistiky kontrol na stanicích technické kontroly v roce 2018.
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Uživatel si přeje zobrazit hromadné statistiky kontrol na stanicích technické kontroly v České republice.
+            \item Uživatel stiskne tlačítko \textit{Statistiky} v hlavičce portálu.
+            \item Uživateli se načte stránka \textit{Statistiky}, obsahující různé grafy a informace, které popisují statistiky, získané během analýzy datasetu STK 2018 a~ty\-ka\-jící se prohlídek obecně.
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná ve 3. kroku základního scénáře, jestliže se nenačtou grafy. 
+            \item Systém zobrazí hlášku v podobě: \enquote{Je nám líto, ale při načítání statistik došlo k chybě.}
+        \end{enumerate}
+        
+    \subsection{Zobrazení výsledků analýzy anomálií}
+    
+        Umožňuje uživateli zobrazit výsledky analýzy anomálií – odhalení podezřelého chování na stanicích technické kontroly.
+        
+        \bigskip
+        \textbf{Základní scénář}:
+        \begin{enumerate}
+            \item Uživatel si přeje zobrazit výsledky analýzy anomálií a podezřelého cho\-vá\-ní v záznamech kontrol.
+            \item Uživatel stiskne tlačítko \textit{Anomálie} v hlavičce portálu.
+            \item Uživateli se načte stránka \textit{Anomálie} obsahující různé grafy a informace získané během analýzy datasetu STK 2018. Ty popisují anomálie a~pří\-znaky podezřelého chování.
+        \end{enumerate}
+            
+        \textbf{Alternativní scénář}:
+        \begin{enumerate}
+            \item Scénář začíná ve 3. kroku základního scénáře, jestliže se nenačtou grafy. 
+            \item Systém zobrazí hlášku v podobě: \enquote{Je nám líto, ale při načítání anomálií došlo k chybě.}
+        \end{enumerate}
+
+\section{Databázový model}
+
+    Tato sekce popisuje navržený způsob ukládání dat do relační databáze. Pro tyto účely byla zvolena databáze PostgreSQL. Databázový model aplikace je velmi jednoduchý, jelikož se data na portálu pouze zobrazují a~nemění se a~zároveň jsou všechny položky tabulek předem definované zdroji, odkud byly stažené. 
+    
+        \begin{figure}[ht]
+            \fbox{\includegraphics[width=\textwidth]{img/databaze.png}}
+            \caption{Databázový model}
+            \label{fig:databaze}
+        \end{figure}
+        
+    Databázový model zahrnuje pouze dvě entity: stanice a prohlídka. Pro\-hlíd\-ka obsahuje přesně ty sloupce, jak jsou definované v datasetu STK2018 a popsané v sekci \ref{sec:popisdat}. Stanice obsahuje všechny sloupce ze seznamu stanic také popsaného v sekci \ref{sec:popisdat} a zároveň informace, které byly vytěžené z webu v~rámci \ref{subsec:vytezovani}, tj. cena technické prohlídky, cena evidenční kontroly, cena emise benzínového a naftového vozidla a pracovní doba stanice. 
+
+    Tabulky jsou navzájem propojené cizím klíčem \enquote{stk\_id} označujícím uni\-kát\-ní identifikátor stanice. Jelikož se kontrola provádí v určitém místě, vztah mezi entitami má kardinalitu 1:N, kdy je každému záznamu o kontrole jednoznačně přiřazena stanice. 
+    
+\section{Architektura a technologie}
+    
+    Implementace portálu bude rozdělena na dvě části, a to na backendový server a samotnou webovou aplikaci (dále jen \textit{klient}). Backendový server se bude připojovat k databázi a obsluhovat RESTové požadavky ze strany klienta. Klient bude zpracovávat odpovědi backendu a obsahovat frontendové části portálu.
+    
+    \subsection{Backend}
+    
+        Backendový server bude vyvinut v jazyce \texttt{Java} s použitím frameworku \texttt{Spring Boot}. Hlavním případem užití serveru bude poskytování dat pro webovou aplikaci, klienta, která pomocí nich bude zobrazovat statistiky kontrol a informace o stanicích. 
+        
+        Server bude napojen na databázi a bude do ní posílat požadavky podle volání jednotlivých endpointů klientem. Jelikož bude databáze obsahovat velký počet záznamů kontrol, volání, která se budou tykat celé sady prohlídek (na\-přík\-lad počet kontrol po jednotlivých měsících), budou hned vracet po\-žadovaná čísla, nikoli samotné prohlídky. Naopak volání, týkající se jednotlivých stanic, budou vracet seznamy prohlídek, aby se jednodušeji zobrazovaly grafy a statistiky. 
+    
+    \subsection{Klient}
+    \label{navrh:klient}
+    
+        Druhá část portálu bude vyvinuta na platformě \texttt{Angular} \cite{angular} v jazyce \linebreak \texttt{TypeScript}~\cite{typescript}. Webová aplikace bude obsahovat následující obrazovky:
+        
+        \begin{itemize}
+           \item \textbf{Úvod}: hlavní uvítací stránka portálu. V průběhu analýzy stávajících řešení bylo také zjištěno, že podobné portály obsahují mapu České republiky, na které jsou označeny stanice, proto by v tomto portálu také měla být. 
+           \item \textbf{O portálu}: bude obsahovat popis jednotlivých stránek, definovat k čemu portál slouží a obsahovat stručný popis dat.
+           \item \textbf{Stanice}: bude obsahovat seznam stanic, pole pro vyhledávání a možnost seřazení stanic podle ceny technické prohlídky.
+           \item \textbf{Jednotlivá stanice}: na rozdíl od ostatních stránek není součástí hla\-vič\-ky portálu, protože je generována zvlášť pro každou stanici, na kterou klikne uživatel. Bude obsahovat informace o vybrané stanici, zobrazovat statistiky kontrol v roce 2018 a anomálie. Mezi grafy budou patřit minimálně: 
+           
+                \begin{itemize}
+                   \item rozdělení kontrol podle výsledku,
+                   \item počet kontrol podle dnů v tydnu,
+                   \item počet kontrol podle časového intervalu (pro odhad zátěže),
+                   \item nejčastější značky automobilů.
+               \end{itemize}   
+               
+          \item \textbf{Statistiky}: bude zobrazovat hromadné statistiky kontrol v roce 2018. Mezi grafy budou patřit minimálně:
+              
+                   \begin{itemize}
+                       \item rozdělení kontrol podle výsledku,
+                       \item počet kontrol podle měsíce,
+                       \item průměrné stáří automobilů, průměrný počet najetých kilometrů apod.,
+                       \item nejčastější značky automobilů,
+                       \item ceny prohlídek podle kraje.
+                   \end{itemize}
+                   
+          \item \textbf{Anomálie}: bude zobrazovat vybrané výsledky analýzy podezřelého cho\-vá\-ní na stanicích technické kontroly.
+        \end{itemize}
+
+\chapter{Implementace}
+\label{kap:implementace}
+
+Tato kapitola se věnuje postupu tvorby webového portálu, tj. databázovým tabulkám, struktuře backendového serveru a frontendové aplikace a testování. Implementace je řízena návrhem představeným v kapitole \ref{kap:navrh} a je zaměřená na realizaci případů užití, které jsou popsány v sekci \ref{sec:usecase}. Při vývoji byla využita prostředí IntelliJ IDEA \cite{idea} a WebStorm \cite{webstorm} společnosti JetBrains.
+
+\section{Databáze}
+
+    Pro ukládání tabulek byl zvolen opensourcový objektově-relační databázový systém PostgreSQL \cite{posql}. Celá práce byla vypracována pod ve\-de\-ním \linebreak \mbox{OpenDataLabu}, otevřené laboratoře založené ve spolupráci s ČVUT FIT. Databáze byla vytvořena na serveru, který náleží společnosti Profinit EU, s.r.o., který je partnerem OpenDataLabu. Server vyžaduje přístup z interní VPN. Pro přístup z vlastního počítače bez připojení na VPN musí být na server přidán veřejný SSH-klíč stanice. 
+   
+    Pomocí nástroje pgAdmin \cite{pgad}, což je administrátorský program pro správu databázového serveru PostgreSQL, byly v databázi založeny tabulky se sloupci přesně odpovídajícími sloupcům výsledných CSV souborů vytvořených po~zpracovávání datasetů a stahování informací z webu. Následně bylo pomocí kni\-hov\-ny psycopg2 \cite{psycopg2}, což je PostgreSQL adaptér pro Python, na\-vá\-zá\-no při\-po\-je\-ní na server a nahrána data. Z toho důvodu, že dataset STK2018 obsahuje cca 3~700~000~záznamů, byla data nahrána v cyklu po částech. 
+   
+    Po nahrání dat se v databázi nacházely dvě tabulky, a to \texttt{kon\-tro\-ly} \linebreak (3~724~641~řádků) a \texttt{seznam\_stk} (372 řádků), které obsahovaly všechna po\-třeb\-ná data pro následnou tvorbu portálu.
+    
+\section{Backend}
+
+     V této sekci je popsána struktura té části aplikace, která poskytuje pří\-stup k datům a je následně volaná klientem. Pro implementaci backendové části projektu byl použit framework \texttt{Spring Boot} \cite{springboot} verze 2.2.6 a nástroj pro automatizaci buildu aplikace \texttt{Maven} \cite{maven}. Šablona projektu byla vygenerována pomocí nástroje \texttt{Spring Initializr} \cite{initializr}. Provolávání endpointů běžícího backendového serveru je jediný způsob, jak druhá část aplikace (\textit{klient}) přistupuje k datům.
+    
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/backend_structure.jpg}}
+            \caption{Struktura backendové aplikace}
+            \label{fig:backend}
+        \end{figure}
+    
+    \subsection{Struktura}
+        
+        Jelikož se backendová část aplikace v tomto projektu zabývá pouze zpracováním \texttt{GET} požadavků do databáze, je její struktura velmi jednoduchá (viz obrázek \ref{fig:backend}, na kterém jsou vidět všechny třídy implementované v rámci této části aplikace). 
+        
+        Složka \textbf{entity} obsahuje dvě třídy, \texttt{Inspection} a \texttt{Station}, jejichž instance reprezentují záznamy v databázových tabulkách. Rozhraní tříd jsou triviální: privátní proměnné, namapované na jednotlivé atributy v tabulkách pomocí anotace \texttt{@Column}, a standardní sada metod pro objekt v Javě: gettery, settery, \texttt{equals()}, \texttt{hashCode()} a \texttt{toString()}. Celá třída je anotovaná \texttt{@Entity} \linebreak a~\texttt{@Table} s názvem reprezentované tabulky.
+       
+        Složka \textbf{repo} obsahuje interface, které zjednodušují proces přístupu k databázovým tabulkám a získávání potřebných záznamů. Funkčnost je pod\-rob\-něji po\-psána v sekci \ref{subsec:jpa}.
+       
+        Složka \textbf{controller} obsahuje třídy, které definují endpointy, a data, které budou požadována z databáze při jejich volání. Funkčnost je podrobněji po\-psána v sekci \ref{subsec:rest}.
+       
+        Složka \textbf{exception} obsahuje jednu výjimku, \texttt{ResourceNotFoundException}, která se vyvolává v případě, kdy při volání endpointu nebudou nalezena žádná data.
+        
+        Složka \textbf{test} obsahuje testy databázových volání a je podrobněji po\-psána v sekci \ref{subsec:test}.
+        
+        Třída \textbf{StkApplication} je hlavní třída aplikace obsahující metodu \textit{main}. Je anotovaná \texttt{@SpringBootApplication} a indikuje hlavní třídu Spring Boot aplikace. 
+       
+        Soubor \textbf{application.properties} je soubor sloužící k definici důležitých konfigurací pro projekt. V tomto případě definuje primárně způsob připojení k databázi, tzn. link na server, přihlašovací údaje a JDBC (tady \textit{postgresql}).
+       
+        Soubor \textbf{pom.xml} je základní XML reprezentace celého projektu pro ná\-stroj Maven. Obsahuje popis projektu (název, verzi apod.) a taktéž poskytuje snadný způsob vkládání a správy závislostí. Kromě závislostí Spring \mbox{Bootu}, vygenerovaných automaticky při založení projektu, byl do souboru taktéž přidán \texttt{org.postgresql}.
+        
+    \subsection{JPA}
+    \label{subsec:jpa}
+        
+        Modul \texttt{JPA} frameworku \texttt{Spring} je velmi užitečný nástroj pro práci s databázovými tabulkami. Stačí jenom definice třídy typu \texttt{interface}, která je anotovaná \texttt{@Repository} a dědí generickou třídu \texttt{JpaRepository} s parametry \texttt{ObjectClass} a \texttt{id}, kde \texttt{ObjectClass} je v tomto případě Inspection nebo Station a \texttt{id} je typu Long. Podobný prázdný interface umožňuje získat buď všechny záznamy z tabulky, na který je namapován příslušný objekt, nebo jeden záznam podle \texttt{id}.
+        
+        Pro účely tohoto projektu jsou ale potřebné jiné typy dotazů. Modul JPA dovoluje vytvářet jiné dotazy pomocí definice metod přímo ve třídě, která dědí \texttt{JpaRepository}. Dotaz, který bude potom poslán do databáze, je generován na základě názvu metody a není ani potřeba definovat její tělo. Například v~rámci této práce byly vytvořeny následující metody:
+        
+        \begin{itemize}
+            \item \texttt{findByStationId(Long stationId)} – vrací prohlídky, které byly provedeny na vybrané stanice. Je používána pro zobrazení statistik kontrol na jednotlivé stanici.
+            \item \texttt{countByInspectionDateBetween(Date before, Date after)} – vrací počet prohlídek, které byly provedeny mezi určitými daty. Je používána pro zobrazení hromadných statistik kontrol v roce 2018. 
+            \item \texttt{findByInspectionDateBetweenAndStationId(Date before, \linebreak Date after, Long stationId)} – vrací prohlídky, které byly provedeny na vybrané stanice mezi určitými daty. Je používána pro zobrazení statistik kontrol na jednotlivé stanici. 
+
+        \end{itemize}
+        
+        Je vidět, že podobným způsobem lze libovolně filtrovat prohlídky a stanice, vracet počet řádku s určitými vlastnostmi apod. Modul JPA tedy poskytuje možnosti jak vytvářet, modifikovat a mazat záznamy v databázi. V rámci tohoto projektu jsou však zbytečné, protože backendový server slouží jenom pro získávání dat. 
+    
+    \subsection{REST}
+    \label{subsec:rest}
+    
+        Aplikace obsahuje dva controllery: \texttt{InspectionController} \linebreak a \texttt{StationController}, každý z nich je věnován své databázové tabulce. Controllery jsou anotovány \texttt{@RestController} a \texttt{@RequestMapping}. Do vstupního parametru \texttt{path} anotace \texttt{@RequestMapping} je dána kořenová cesta controlleru. Jednotlivé metody jsou anotovány \texttt{@GetMapping} se vstupním parametrem, označujícím cestu, kterou je volána konkrétně tato metoda. 
+        
+        Do controllerů jsou pomocí anotace \texttt{@Autowired} importovány JPA repositáře (StationRepository do StationControlleru a InspectionRepository do InspectionControlleru) a volané v jednotlivých metodách. Metody zavolají vybranou metodu repositáře, zalogují výsledek pomocí jednoduchého loggeru a~vrátí \texttt{ResponseEntity} se statusem \textit{OK} a nalezenými stanicemi nebo kontrolami v těle, nebo vyvolají \texttt{ResourceNotFoundException}, pokud s po\-ža\-do\-vánými filtry nebude nic nalezeno. 
+        
+        Výsledek volání endpointu \texttt{/api/inspections/6014}, který vrací kontrolu s konkrétním id je následující: 
+        
+        \lstset{language=json,caption=Příklad výsledku volání backendu, label=json:backend, captionpos=b}
+        \begin{lstlisting}
+            {
+               "id":6014,
+               "stationId":3234,
+               "inspectionType":"pravidelna",
+               "inspectionDate":"2018-01-12T07:14:01.840+0000",
+               "engineType":"780",
+               "vehicleBrand":"KTM",
+               "vehicleType":"MOTOCYKL",
+               "vehicleModel":"450 EXC",
+               "vehicleCategory":"LC",
+               "firstRegistrationDate":"2009-05-28T22:00:00.000+0000",
+               "mileage":1000,
+               "defectCountA":0,
+               "defectCountB":0,
+               "defectCountC":0,
+               "inspectionResult":"zpusobile",
+               "emissionControlResult":"---",
+               "vin":"VBKEXA40X9M372337"
+            }
+        \end{lstlisting}
+    
+    \subsection{Testování}
+    \label{subsec:test}
+    
+        Testování backendového serveru je realizováno pomocí Unit testů. Unit testing je tes\-to\-vá\-ní funkčností oddělených jednotek kódu. V průběhu testování se provolávají všechny endpointy a je kontrolováno, jestli výsledek odpovídá očekávané struktuře. Případná změna struktury vrácených odpovědi může způsobit nedefinované chování aplikace klient, proto se testy, nacházející ve~slož\-ce \texttt{test}, automaticky spouštějí při každém sestavení projektu pomoci nástroje \texttt{Maven}.
+       
+       Pro implementaci testu byla použita opensourcová knihovna \texttt{JUnit}~ver\-ze~5~\cite{junit} a její metody \texttt{assertTrue}, \texttt{assertEquals} a \texttt{assertFalse}. Byly kontrolovány struktury odpovědi, statusy požadavků a správné vyvolávání chyby. 
+
+\section{Klient}
+    
+    Druhá část portálu je vytvořena na platformě \texttt{Angular} \cite{angular} v jazyce \linebreak \texttt{TypeScript}~\cite{typescript}. Webová aplikace volá backendový server podle toho, jaké informace chce uživatel na stránce zobrazit. Na základě odpovědi pak generuje reprezentaci požadavků, tj. vypisuje tabulky a kreslí grafy. Aplikace má minimalistický grafický design, jednoduchou hlavičku pro navigaci po portálu a šest obrazovek. 
+    
+    \subsection{Struktura}
+    
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/front_structure.jpg}}
+            \caption{Struktura webové aplikace}
+            \label{fig:front}
+        \end{figure}
+        
+        Struktura projektu \textit{klient} je vidět na obrázku \ref{fig:front}.
+       
+        Soubor \textbf{main.ts} je hlavní vstupní bod aplikace, který definuje primární komponentu, používanou při spouštění aplikace, tedy \texttt{AppComponent}.
+       
+        Vyvinutý webový portál je SPA (Single Page Application), což je webová aplikace, která je umístěna na jedné stránce. Celý kód je obnoven pomocí jediného zásobníku stránek a přechod mezi stránkami je uskutečněn bez obnovení celé stránky. Soubor \textbf{index.html} reprezentuje hlavní stránku a je skoro prázdný bez započtení importu hlavní komponenty (\texttt{AppComponent}) do těla.
+       
+        Složka \textbf{assets} by měla obsahovat obrázky a další média importovaná do projektu, což je v tomto případě jenom pár obrázků a symbolů.  
+       
+        Složka \textbf{services} obsahuje dva interface a jejich implementace, které volají backend: \texttt{InpectionsAPIService}, vracející seznam kontrol, \linebreak a~\texttt{StationsAPIService}, vracející seznam stanic.
+       
+        Složka \textbf{types} obsahuje definice typů, do kterých se automaticky převádějí odpovědi backendu: \texttt{InpectionsInterface} a \texttt{StationsInterface}, ve kterých jsou definovány atributy jednotlivých stanic a prohlídek. 
+       
+        Složka \textbf{pages} obsahuje šest dalších složek – jednu pro každou obrazovku. Složka každé obrazovky se skládá z: 
+            
+            \begin{itemize}
+               \item její HTML reprezentace (například about.component.html);
+               \item SCSS souboru pro definici stylu (například about.component.scss);
+               \item TypeScript souboru, který reprezentuje komponentu a zabývá se zís\-ká\-váním a zpracováním dat, která budou zobrazena na stránce (na\-pří\-klad \linebreak about.component.ts);  
+               \item dalšího TypeScript souboru, který obsahuje testy funkčností komponent (například about.component.spec.ts).
+           \end{itemize}
+       
+        Soubor \textbf{core-routing.module.ts} je modul, který definuje routing – pře\-chody mezi stránkami a také cesty, podle kterých jsou dostupné jednotlivé komponenty.  
+       
+        Složka \textbf{components} obsahuje dvě složky: \textbf{header} (hlavička) a \textbf{layout} (rozložení stránky). Header obsahuje navigační panel a jsou v něm definovány vztahy mezi tlačítky v hlavičce portálu a komponentami. Layout definuje, kde budou na stránce umístěny jednotlivé komponenty: okraje, výšku a šířku obsahu apod.
+        
+    \subsection{Volání backendu}
+    
+        Primárním účelem portálu je poskytování uživatelům informací o stanicích a~technických kontrolách v roce 2018. Proto je jednou z nejdůležitějších částí implementace propojení klientu a backendu – vybudování způsobu pro jednoduché získávání dat a jejich zobrazování na webové stránce. 
+        
+        Za volání backendové části portálu z klientu jsou zodpovědné třídy \linebreak \texttt{InpectionsAPIService} a \texttt{StationsAPIService}. Třídy jsou anotovány \linebreak \texttt{@Injectable()}. Označení třídy touto anotací zajistí, že kompilátor vygeneruje metadata nezbytná k vytvoření závislostí třídy, pokud bude třída importována do komponenty. V konstruktoru těchto služeb je inicializována třída \texttt{HttpClient} z balíčku \texttt{@angular/common/http}, která potom uvnitř metod volá jednotlivé endpointy pomocí vlastní metody \texttt{get()}. Metoda vrací generický objekt \texttt{Observable} který je zodpovědný za zpracování asynchronních požadavků, a to s parametrem označujícím typ výsledku volání. Observable objekty jsou součástí knihovny \texttt{RXJS} \cite{RXJS}.
+        
+        V jednotlivých komponentách jsou následně vytvořeny instance služeb pomocí anotace \texttt{@Inject}. Při načítání stránky se potom spouští odebírání (příkaz \texttt{subscribe}) a data se uloží do lokální proměnné, která je zpřístupněna z~HTML reprezentace komponenty. 
+        
+    \subsection{Komponenty}
+        
+        Podle návrhu, představeného v kapitole \ref{kap:navrh}, bylo vytvořeno 6 komponent, které odpovídají různým obrazovkám portálu. 
+       
+        \textbf{HomeComponent} je komponenta reprezentující úvodní stránku portálu. V ideálním případě by měla obsahovat uvítací sekci a mapu České republiky s na ní označenými stanicemi technické kontroly. V průběhu implementace se ale bohužel nepodařilo doladit mapu tak, aby zobrazovala všechny stanice tak, jak bylo zamýšleno v návrhu. Proto bylo rozhodnuto odložit přidání této funkce do vydání další verze aplikace. 
+       
+        \textbf{AboutComponent} je komponenta reprezentující stránku obsahující popis portálu a jednotlivých sekcí. Tato obrazovka podobná domovské stránce obsahuje stručný popis portálu v celku a následně popisuje každou sekci, které jsou uvedeny v hlavičce, zvlášť a taktéž zahrnuje linky na tyto sekce. Je v podstatě návodem na používání portálu a doplňkovou navigací. Na obrázku \ref{fig:aboutcomponent} je vidět, jak vypadá výsledná obrazovka.
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/aboutcomponent.png}}
+            \caption{Výsledná obrazovka: AboutComponent}
+            \label{fig:aboutcomponent}
+        \end{figure}
+       
+        \textbf{StationsComponent} je komponenta reprezentující stránku obsahující seznam stanic technické kontroly v České republice. V podstatě jde o minimalistickou tabulku s 5 sloupci: číselný identifikátor stanice, při stisknutí kterého se otevře stránka věnovaná příslušné stanici; provozovatel stanice; město; adresa a cena pravidelné prohlídky, podle které je seřazen seznam. Na obrázku \ref{fig:stationscomponent} je vidět, jak vypadá výsledná obrazovka.
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/stationscomponent.png}}
+            \caption{Výsledná obrazovka: StationsComponent}
+            \label{fig:stationscomponent}
+        \end{figure}
+       
+        \textbf{SingleStationComponent} je komponenta reprezentující stránku obsahující popis jednotlivé stanice, která byla vybrána ze seznamu. Stránka je rozdělena na tři části. První část je popis stanice, který zahrnuje ID, město, adresu, telefonní číslo, e-mail, rozsah oprávnění, ceny prohlídek a měření emisí, pokud jsou k dispozici, a provozní doby, pokud je také k dispozici. Druhá část obsahuje statistiky kontrol v roce 2018, tzn. celkový počet, rozložení výsledků, počet kontrol podle měsíce, dne v týdnu a času a nejčastější značky kontrolovaných automobilů. Třetí část obsahuje zjištěná z dat anomálie. Na obrázku \ref{fig:singlecomponent} je vidět, jak vypadá výsledná obrazovka.
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth, height=21cm]{img/singlecomponent.png}}
+            \caption{Výsledná obrazovka: SingleStationComponent}
+            \label{fig:singlecomponent}
+        \end{figure}
+       
+        \textbf{StatisticsComponent} je komponenta reprezentující stránku obsahující hromadné statistiky kontrol na STK v roce 2018. Na ní jsou zobrazeny podobné statistiky, jaké jsou umístěny na stránce věnováné jednotlivé stanici. Potom jsou zobrazeny ceny kontrol a úspěšnost na technických prohlídkách podle kraje. Na obrázku \ref{fig:statcomponent} je vidět, jak vypadá výsledná obrazovka.
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/statisticscomponent.png}}
+            \caption{Výsledná obrazovka: StatisticsComponent}
+            \label{fig:statcomponent}
+        \end{figure}
+       
+        \textbf{SuspiciousBehaviourComponent} je komponenta reprezentující strán\-ku obsahující výsledky analýzy datasetu STK2018 na předmět podezřelého cho\-vá\-ní na stanicích. Obsahuje 4 sekce: kontroly mimo provozní dobu, ano\-mál\-ní hustota prohlídek, chybně zadané záznamy a časové souběhy kontrol. Na obrázku \ref{fig:suscomponent} je vidět, jak vypadá výsledná obrazovka.
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/suspiciouscomponent.png}}
+            \caption{Výsledná obrazovka: SuspiciousBehaviourComponent}
+            \label{fig:suscomponent}
+        \end{figure}
+        
+    \subsection{Grafy}
+    
+        Důležitou části zobrazení statistik na portálu jsou grafy. Pro jejich vykreslení byla zvolena opensourcová knihovna \texttt{ApexCharts} \cite{apex}. Knihovna obsahuje rozsáhlé množství typů interaktivních grafů.
+       
+        Grafy se inicializují v souborech TypeScript (rozšíření \texttt{.ts}), které obsahují logiku komponenty. Grafy jsou objekty třídy \texttt{ChartComponent} z knihovny \texttt{ApexCharts}. V konstruktoru komponenty, reprezentující stránku, jsou definovány parametry jednotlivých grafů: tvar vstupních dat, popisy os, barvy apod. Následně po obdržení odpovědi od backendu se uvnitř metody \linebreak \texttt{subscribe()} aktualizuje parametr \texttt{data}. Na tuto událost reaguje HTML reprezentace stránky a kreslí graf. 
+        
+        \begin{figure}
+            \fbox{\includegraphics[width=\textwidth]{img/apex_charts.png}}
+            \caption{Příklad grafu, obsahujícího počet kontrol podle měsíce}
+            \label{fig:apex}
+        \end{figure}
+        
+        Například pro vykreslení grafu, který se zobrazuje na stránce věnované jednotlivé stanici (viz obrázek \ref{fig:apex})a která obsahuje přehled počtů kontrol podle měsíce, jsou prohlídky tříděny podle měsíce a počty jsou předány do parametru data. Potom jsou výsledné parametry předány do atributů tagu \texttt{apx-chart} a na stránce se zobrazí graf. 
+    
+    \subsection{Testování}
+    
+        Součástí každé složky obsahující komponentu je soubor s rozšířením \texttt{spec.ts}, který obsahuje testy. Jde o soubory napsané v jazyce TypeScript a zahrnující testy vytvoření komponenty, testování jejího chování a volání služeb, které jsou volané při načítání zkoumané stránky. 
+        
+        Před každým testem se pomocí utility \texttt{TestBed} uvnitř metody \linebreak \texttt{beforeEach()} vytváří konfigurace testovacího modulu. Potom se v jednotlivých testech inicializuje komponenta a metodou \texttt{expect()} se testují jednotlivé části stránky a funkčnosti. 
+
+        Testy se spouští příkazem \texttt{ng test}. Při běhu příkazu se hledají soubory s~rozšířením \texttt{spec.ts} a postupně se spouštějí.
+
+\begin{conclusion}
+
+    Hlavními cíli této práce byla analýza otevřené datové sady STK2018, návrh metod detekce podezřelého chování na stanicích technické kontroly a vý\-voj webového portálu reprezentujícího výsledky analýzy a užitečné informace o~stanicích.
+  
+    V rámci této práce byly navrženy tři metody detekce podezřelého chování na stanicích technické kontroly na základě záznamů o prohlídkách. 
+    
+    První metodou je hledání kontrol mimo pracovní dobu stanice. Výsledky této analýzy poukázaly na přítomnost příznaků podezřelého chování na větší části (235 ze 247) zkoumaných stanic.
+    
+    Další metodou je odhalení podezřelé krátkosti prohlídky na základě dohledaného počtu kontrolních linek. Výsledky této analýzy poukázaly na pří\-tom\-nost příznaků podezřelého chování na 2 z 5 zkoumaných stanicích. 
+    
+    Poslední metodou je detekce podezřele častých souběhů značek automobilů na jednotlivých stanicích. Výsledky této analýzy poukázaly na přítomnost příznaků podezřelého chování na 46 ze 419 zkoumaných stanicích. 
+
+    Výsledný webový portál se podle návrhu zaměřuje na reprezentaci statistik vytěžených z analyzovaného datasetu. Webová aplikace obsahuje všechny požadované funkce a má minimalistické a intuitivní uživatelské rozhraní. Pomocí scrapingu byly vytěženy informace o pracovních dobách stanic a cenách prohlídek, které jsou také zobrazené na portálu.
+
+	V budoucnosti by bylo možné analýzu rozšířit o porovnání výsledků kontrol mezi různými lety, bude ale potřeba zažádat o další data. S takovými daty lze navrhnout další metody detekce podezřelého chování, například anomální přírůstek počtu provedených kontrol beze změny počtu kontrolních linek. Vý\-sle\-dky porovnání by byly užitečným doplněním do portálu. Taktéž by bylo možné přidat do portálu další funkce, například mapu s vyznačenými stanicemi.
+	
+\end{conclusion}
+
+ \bibliographystyle{csn690}
+\bibliography{mybibliographyfile}
+
+\appendix
+
+\chapter{Seznam použitých zkratek}
+% \printglossaries
+\begin{description}
+    \item[API] Application Programming Interface
+    \item[CSV] Comma-Separated Values
+    \item[DBSCAN] Density-Based Spatial Clustering of Applications with Noise
+    \item[HTTP] HyperText Transfer Protocol
+    \item[JDBC] Java Database Connectivity
+    \item[JPA] Java Persistence API
+    \item[NKOD] Národní katalog otevřených dat
+    \item[PCA] Principal Component Analysis
+    \item[REST] Representational State Transfer
+    \item[SCSS] Sassy Cascading Style Sheets
+    \item[SPA] Single Page Application
+    \item[SQL] Structured Query Language
+    \item[SSH] Secure Shell
+	\item[STK] Stanice technické kontroly
+	\item[UML] Unified Modeling Language
+	\item[URL] Uniform Resource Locator
+	\item[VIN] Vehicle Identification Number
+	\item[VPN] Virtual Private Network
+	\item[XML] eXtensible Markup Language
+\end{description}
+
+\chapter{Obsah přiloženého CD}
+
+\begin{figure}
+	\dirtree{%
+		.1 readme.txt\DTcomment{stručný popis obsahu CD}.
+		.1 exe\DTcomment{adresář se spustitelnou formou implementace}.
+		.1 src.
+		.2 analysis\DTcomment{zdrojové kódy analýzy}.
+		.2 impl\DTcomment{zdrojové kódy implementace}.
+		.2 thesis\DTcomment{zdrojová forma práce ve formátu \LaTeX{}}.
+		.1 text\DTcomment{text práce}.
+		.2 thesis.pdf\DTcomment{text práce ve formátu PDF}.
+		.2 thesis.ps\DTcomment{text práce ve formátu PS}.
+	}
+\end{figure}
+
+\end{document}

@@ -1,0 +1,10 @@
+System requirements:
+
+	jdk-11.0.7, available from https://www.oracle.com/java/technologies/javase-jdk11-downloads.html
+
+Usage: 
+
+	java -jar stk-0.0.1.jar
+
+	
+

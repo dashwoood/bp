@@ -1,0 +1,15 @@
+System requirements:
+
+	Node js. LTS 12.16.2, available from https://nodejs.org/en/.
+
+
+Usage:
+
+
+	to start frontend application first install deployment server (for example server-lite):
+		npm install --global lite-server
+
+	then run:
+		lite-server --baseDir="client"
+	
+
